@@ -296,21 +296,27 @@ public partial class InventarioViewModel : ViewModelBase
     private void AbrirModalMerma()
     {
         if (ItemSeleccionado is null)
+        {
+            MensajeEstado = "Seleccione primero un lote en la tabla para registrar una baja por merma.";
             return;
+        }
 
         CantidadMermaInput = 1;
+        ErrorModal = string.Empty;
         ModalMermaAbierto = true;
     }
 
     [RelayCommand]
     private void CerrarModalMerma()
     {
+        ErrorModal = string.Empty;
         ModalMermaAbierto = false;
     }
 
     [RelayCommand]
     public async Task ConfirmarMermaAsync()
     {
+        ErrorModal = string.Empty;
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
         var servicioMermas = _servicioMermas
@@ -333,7 +339,7 @@ public partial class InventarioViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            MensajeEstado = Traducir(servicios, ex);
+            ErrorModal = MensajeEstado = Traducir(servicios, ex);
         }
     }
 

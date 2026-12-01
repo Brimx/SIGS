@@ -69,19 +69,27 @@ public partial class ShellViewModel : ViewModelBase
     public partial bool PuedeVerClientes { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeVerBackOffice))]
     public partial bool PuedeVerInventario { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeVerBackOffice))]
     public partial bool PuedeVerCompras { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeVerBackOffice))]
     public partial bool PuedeVerPersonal { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeVerBackOffice))]
     public partial bool PuedeVerContabilidad { get; set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeVerBackOffice))]
     public partial bool PuedeVerDashboard { get; set; } = true;
+
+    public bool PuedeVerBackOffice =>
+        PuedeVerInventario || PuedeVerCompras || PuedeVerPersonal || PuedeVerContabilidad || PuedeVerDashboard;
 
     public GridLength AnchoColumnaSidebar => MostrarBarraLateral
         ? new GridLength(240)

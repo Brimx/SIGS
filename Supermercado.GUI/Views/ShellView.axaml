@@ -54,6 +54,7 @@
                         <Button Command="{Binding NavegarCommand}"
                                 CommandParameter="POS"
                                 IsVisible="{Binding PuedeVerPos}"
+                                Classes.NavegacionActiva="{Binding EsModuloPos}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 MinHeight="40"
@@ -67,6 +68,7 @@
                         <Button Command="{Binding NavegarCommand}"
                                 CommandParameter="Turno"
                                 IsVisible="{Binding PuedeVerTurno}"
+                                Classes.NavegacionActiva="{Binding EsModuloTurno}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 MinHeight="40"
@@ -80,6 +82,7 @@
                         <Button Command="{Binding NavegarCommand}"
                                 CommandParameter="Clientes"
                                 IsVisible="{Binding PuedeVerClientes}"
+                                Classes.NavegacionActiva="{Binding EsModuloClientes}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 MinHeight="40"
@@ -90,9 +93,10 @@
                             </StackPanel>
                         </Button>
 
-                        <Separator Background="{DynamicResource BrushBorderSubtle}" Margin="0,6" Height="1" />
+                        <Separator IsVisible="{Binding PuedeVerBackOffice}" Background="{DynamicResource BrushBorderSubtle}" Margin="0,6" Height="1" />
 
                         <TextBlock Text="GESTIÓN Y BACK-OFFICE"
+                                   IsVisible="{Binding PuedeVerBackOffice}"
                                    Margin="8,0,0,4"
                                    FontFamily="{StaticResource FontFamilyStackSans}"
                                    FontSize="10.5"
@@ -102,6 +106,7 @@
                         <Button Command="{Binding NavegarCommand}"
                                 CommandParameter="Inventario"
                                 IsVisible="{Binding PuedeVerInventario}"
+                                Classes.NavegacionActiva="{Binding EsModuloInventario}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 MinHeight="40"
@@ -115,6 +120,7 @@
                         <Button Command="{Binding NavegarCommand}"
                                 CommandParameter="Compras"
                                 IsVisible="{Binding PuedeVerCompras}"
+                                Classes.NavegacionActiva="{Binding EsModuloCompras}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 MinHeight="40"
@@ -128,6 +134,7 @@
                         <Button Command="{Binding NavegarCommand}"
                                 CommandParameter="Personal"
                                 IsVisible="{Binding PuedeVerPersonal}"
+                                Classes.NavegacionActiva="{Binding EsModuloPersonal}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 MinHeight="40"
@@ -141,6 +148,7 @@
                         <Button Command="{Binding NavegarCommand}"
                                 CommandParameter="Contabilidad"
                                 IsVisible="{Binding PuedeVerContabilidad}"
+                                Classes.NavegacionActiva="{Binding EsModuloContabilidad}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 MinHeight="40"
@@ -154,6 +162,7 @@
                         <Button Command="{Binding NavegarCommand}"
                                 CommandParameter="Dashboard"
                                 IsVisible="{Binding PuedeVerDashboard}"
+                                Classes.NavegacionActiva="{Binding EsModuloDashboard}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 MinHeight="40"

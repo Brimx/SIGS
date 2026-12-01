@@ -37,8 +37,16 @@ public partial class MainViewModel : ViewModelBase
     {
         LoginVm.AutenticacionExitosa += async () =>
         {
-            await ShellVm.InicializarSesionAsync();
-            VistaActual = ShellVm;
+            try
+            {
+                await ShellVm.InicializarSesionAsync();
+                VistaActual = ShellVm;
+            }
+            catch (Exception ex)
+            {
+                LoginVm.TieneError = true;
+                LoginVm.MensajeError = $"Error al iniciar la sesión en la interfaz: {ex.Message}";
+            }
         };
 
         ShellVm.SesionCerrada += () => VistaActual = LoginVm;

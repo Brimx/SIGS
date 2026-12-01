@@ -18,7 +18,7 @@
         <KeyBinding Gesture="F5" Command="{Binding AbrirRegistroClienteCommand}" />
         <KeyBinding Gesture="F6" Command="{Binding SuspenderVentaActualCommand}" />
         <KeyBinding Gesture="F7" Command="{Binding AbrirModalVentasEnEsperaCommand}" />
-        <KeyBinding Gesture="Escape" Command="{Binding SolicitarCancelarVentaCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding ManejarEscapeCommand}" />
     </UserControl.KeyBindings>
 
     <Panel>
@@ -567,6 +567,18 @@
                             </Grid>
                         </Border>
 
+                        <Border IsVisible="{Binding TieneErrorModalPos}"
+                                Background="{DynamicResource BrushErrorSubtle}"
+                                BorderBrush="{DynamicResource BrushErrorText}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                Padding="10,8">
+                            <TextBlock Text="{Binding ErrorModalPos}"
+                                       Foreground="{DynamicResource BrushErrorText}"
+                                       TextWrapping="Wrap"
+                                       FontSize="{StaticResource FontSizeCaption}" />
+                        </Border>
+
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
                             <Button Command="{Binding CerrarModalCobroCommand}" MinHeight="42" Padding="16,0">
                                 <TextBlock Text="Volver" />
@@ -606,8 +618,16 @@
                                    Minimum="1"
                                    Increment="1"
                                    FontFamily="{StaticResource FontFamilyPlexCondensed}"
-                                   FontSize="{StaticResource FontSizeTitle}" />
+                                   FontSize="{StaticResource FontSizeTitle}">
+                        <NumericUpDown.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding AplicarCambioCantidadCommand}" />
+                        </NumericUpDown.KeyBindings>
+                    </NumericUpDown>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <Button Command="{Binding CerrarModalCantidadCommand}"
+                                Padding="14,8">
+                            <TextBlock Text="Cancelar" />
+                        </Button>
                         <Button Command="{Binding AplicarCambioCantidadCommand}"
                                 Classes="Primary" Theme="{DynamicResource SolidButton}"
                                 Padding="16,8">
@@ -719,6 +739,17 @@
                                        FontSize="{StaticResource FontSizeTitle}"
                                        FontWeight="{StaticResource FontWeightBold}" />
                     </StackPanel>
+                    <Border IsVisible="{Binding TieneErrorModalPos}"
+                            Background="{DynamicResource BrushErrorSubtle}"
+                            BorderBrush="{DynamicResource BrushErrorText}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusSmall}"
+                            Padding="10,8">
+                        <TextBlock Text="{Binding ErrorModalPos}"
+                                   Foreground="{DynamicResource BrushErrorText}"
+                                   TextWrapping="Wrap"
+                                   FontSize="{StaticResource FontSizeCaption}" />
+                    </Border>
                     <Button Command="{Binding ConfirmarAperturaTurnoCommand}"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"
@@ -762,13 +793,33 @@
                                        Foreground="{DynamicResource BrushTicketInk}" />
                         </Border>
                     </ScrollViewer>
-                    <Button Grid.Row="4"
-                            Command="{Binding CerrarVistaPreviaTicketCommand}"
-                            HorizontalAlignment="Right"
-                            Classes="Primary" Theme="{DynamicResource SolidButton}"
-                            Padding="20,10">
-                        <TextBlock Text="Continuar Próximo Cliente (Enter)" FontWeight="{StaticResource FontWeightSemiBold}" />
-                    </Button>
+                    <StackPanel Grid.Row="4" Spacing="10">
+                        <Border IsVisible="{Binding TieneMensajePdfExportado}"
+                                Background="{DynamicResource BrushSuccessSubtle}"
+                                BorderBrush="{DynamicResource BrushSuccessText}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusSmall}"
+                                Padding="10,6">
+                            <TextBlock Text="{Binding MensajePdfExportado}"
+                                       TextWrapping="Wrap"
+                                       FontSize="{StaticResource FontSizeCaption}"
+                                       Foreground="{DynamicResource BrushSuccessText}" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                            <Button Command="{Binding ExportarUltimoTicketPdfCommand}"
+                                    Padding="16,10">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <LucideIcon Kind="FileText" Size="16" />
+                                    <TextBlock Text="Exportar Factura PDF" FontWeight="{StaticResource FontWeightSemiBold}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding CerrarVistaPreviaTicketCommand}"
+                                    Classes="Primary" Theme="{DynamicResource SolidButton}"
+                                    Padding="20,10">
+                                <TextBlock Text="Continuar Próximo Cliente" FontWeight="{StaticResource FontWeightSemiBold}" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
                 </Grid>
             </Border>
         </Border>

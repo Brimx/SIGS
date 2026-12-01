@@ -213,7 +213,11 @@ public partial class ComprasProveedoresViewModel : ViewModelBase
     public async Task CrearCategoriaAsync()
     {
         if (string.IsNullOrWhiteSpace(NuevaCategoriaInput))
+        {
+            TieneError = true;
+            MensajeEstado = "Escriba el nombre de la nueva categoría.";
             return;
+        }
 
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;

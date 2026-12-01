@@ -25,6 +25,7 @@ public partial class PosViewModel : ViewModelBase
         PagosAgregados.Clear();
         EfectivoEntregadoPesos = TotalPesos;
         MetodoPagoSeleccionado = "Efectivo";
+        ErrorModalPos = string.Empty;
         NotificarEstadoPagos();
         ModalCobroAbierto = true;
     }
@@ -32,6 +33,7 @@ public partial class PosViewModel : ViewModelBase
     [RelayCommand]
     private void CerrarModalCobro()
     {
+        ErrorModalPos = string.Empty;
         ModalCobroAbierto = false;
         SolicitarFocoEscaneo?.Invoke();
     }
@@ -122,11 +124,13 @@ public partial class PosViewModel : ViewModelBase
         if (!EfectivoSuficiente)
         {
             TieneAlerta = true;
-            MensajeEstado = $"El monto abonado ($ {TotalAbonadoPesos:N0}) es menor al total ($ {TotalPesos:N0}).";
+            ErrorModalPos = MensajeEstado = $"El monto abonado ($ {TotalAbonadoPesos:N0}) es menor al total ($ {TotalPesos:N0}).";
             return;
         }
 
         TieneAlerta = false;
+        ErrorModalPos = string.Empty;
+        MensajePdfExportado = string.Empty;
         try
         {
             var lineas = Carrito
@@ -172,6 +176,9 @@ public partial class PosViewModel : ViewModelBase
                 CajaId: CajaActivaId);
 
             var ventaRegistrada = await servicioVentas.RegistrarVentaAsync(solicitud);
+            _ultimaVentaRegistrada = ventaRegistrada;
+            OnPropertyChanged(nameof(PuedeExportarPdf));
+            ExportarUltimoTicketPdfCommand.NotifyCanExecuteChanged();
 
             var cambio = ventaRegistrada.Cambio;
             Carrito.Clear();
@@ -204,11 +211,41 @@ public partial class PosViewModel : ViewModelBase
         catch (Exception ex)
         {
             TieneAlerta = true;
-            MensajeEstado = Traducir(servicios, ex);
+            ErrorModalPos = MensajeEstado = Traducir(servicios, ex);
         }
         finally
         {
             SolicitarFocoEscaneo?.Invoke();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(PuedeExportarPdf))]
+    public async Task ExportarUltimoTicketPdfAsync()
+    {
+        if (_ultimaVentaRegistrada is null)
+            return;
+
+        using var scope = _scopeFactory?.CreateScope();
+        var servicios = scope?.ServiceProvider;
+        var impresorPdf = servicios?.GetService<ImpresorTicketPdf>();
+        if (impresorPdf is null)
+        {
+            MensajePdfExportado = "El generador de PDF no está disponible en este entorno.";
+            return;
+        }
+
+        try
+        {
+            await impresorPdf.ImprimirTicketVentaAsync(_ultimaVentaRegistrada);
+            var ruta = impresorPdf.ObtenerRutaPdf(_ultimaVentaRegistrada);
+            MensajePdfExportado = $"Factura PDF guardada en: {ruta}";
+            MensajeEstado = MensajePdfExportado;
+        }
+        catch (Exception ex)
+        {
+            TieneAlerta = true;
+            MensajePdfExportado = $"Error al exportar PDF: {Traducir(servicios, ex)}";
+            MensajeEstado = MensajePdfExportado;
         }
     }
 }

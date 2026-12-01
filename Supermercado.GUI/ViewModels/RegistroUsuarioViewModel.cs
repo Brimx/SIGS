@@ -256,6 +256,17 @@ public partial class RegistroUsuarioViewModel : ViewModelBase
     [RelayCommand]
     private void Cancelar()
     {
+        Documento = string.Empty;
+        DigitoVerificacion = string.Empty;
+        Nombres = string.Empty;
+        Apellidos = string.Empty;
+        Telefono = string.Empty;
+        Correo = string.Empty;
+        ClaveInicial = string.Empty;
+        ConfirmarClave = string.Empty;
+        TieneError = false;
+        GuardadoExitoso = false;
+        MensajeEstado = string.Empty;
         Cancelado?.Invoke();
     }
 }

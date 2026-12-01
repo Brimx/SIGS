@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Supermercado.Entidades.Clientes;
 using Supermercado.Entidades.Excepciones;
+using Supermercado.Entidades.Personal;
 using Supermercado.Entidades.Productos;
 using Supermercado.Entidades.Seguridad;
 using Supermercado.Entidades.Ventas;
@@ -78,7 +79,7 @@ public partial class PosViewModel : ViewModelBase
 
         AbrirModalAutorizacionSupervisor(
             $"Autorizar eliminación de línea: {LineaSeleccionada.Nombre}",
-            () =>
+            _ =>
             {
                 EliminarLinea();
                 return Task.CompletedTask;
@@ -103,7 +104,7 @@ public partial class PosViewModel : ViewModelBase
 
         AbrirModalAutorizacionSupervisor(
             "Autorizar anulación / limpieza del carrito en curso",
-            () =>
+            _ =>
             {
                 CancelarVenta();
                 return Task.CompletedTask;
@@ -119,7 +120,7 @@ public partial class PosViewModel : ViewModelBase
             EjecutarAnulacionFacturaRegistradaAsync);
     }
 
-    private void AbrirModalAutorizacionSupervisor(string titulo, Func<Task> accionAutorizada)
+    private void AbrirModalAutorizacionSupervisor(string titulo, Func<Empleado, Task> accionAutorizada)
     {
         TituloAccionSupervisor = titulo;
         UsuarioSupervisorInput = string.Empty;
@@ -173,15 +174,15 @@ public partial class PosViewModel : ViewModelBase
                 permisoRequerido);
 
             var accion = _accionPendienteSupervisor;
+            if (accion is not null)
+            {
+                await accion(supervisor);
+            }
+
             ModalSupervisorAbierto = false;
             EsAnulacionFacturaCompleta = false;
             _accionPendienteSupervisor = null;
             PinSupervisorInput = string.Empty;
-
-            if (accion is not null)
-            {
-                await accion();
-            }
 
             MensajeEstado = $"Operación autorizada por supervisor: {supervisor.NombreCompleto}.";
         }
@@ -192,7 +193,7 @@ public partial class PosViewModel : ViewModelBase
         }
     }
 
-    private async Task EjecutarAnulacionFacturaRegistradaAsync()
+    private async Task EjecutarAnulacionFacturaRegistradaAsync(Empleado supervisor)
     {
         if (VentaIdParaAnularInput <= 0)
             throw new ValidacionException("Indique un ID de venta válido para anular.");
@@ -204,9 +205,10 @@ public partial class PosViewModel : ViewModelBase
         if (servicioVentas is null)
             return;
 
-        await servicioVentas.AnularVentaAsync(
+        await servicioVentas.AnularVentaConSupervisorAsync(
             VentaIdParaAnularInput,
-            string.IsNullOrWhiteSpace(MotivoAnulacionInput) ? "Anulación autorizada en POS" : MotivoAnulacionInput.Trim());
+            string.IsNullOrWhiteSpace(MotivoAnulacionInput) ? "Anulación autorizada en POS" : MotivoAnulacionInput.Trim(),
+            supervisor);
 
         MensajeEstado = $"Factura #{VentaIdParaAnularInput} anulada y stock reintegrado.";
     }
@@ -264,6 +266,7 @@ public partial class PosViewModel : ViewModelBase
         if (servicioCaja is null)
             return;
 
+        ErrorModalPos = string.Empty;
         try
         {
             var turno = await servicioCaja.AbrirTurnoAsync(CajaActivaId, EfectivoInicialApertura);
@@ -276,7 +279,7 @@ public partial class PosViewModel : ViewModelBase
         catch (Exception ex)
         {
             TieneAlerta = true;
-            MensajeEstado = Traducir(servicios, ex);
+            ErrorModalPos = MensajeEstado = Traducir(servicios, ex);
         }
     }
 

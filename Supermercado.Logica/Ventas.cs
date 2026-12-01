@@ -4,6 +4,7 @@ using Supermercado.Entidades.Configuracion;
 using Supermercado.Datos.Repositorios;
 using Supermercado.Entidades.Contratos;
 using Supermercado.Entidades.Excepciones;
+using Supermercado.Entidades.Personal;
 using Supermercado.Entidades.Productos;
 using Supermercado.Entidades.Seguridad;
 using Supermercado.Entidades.Ventas;
@@ -107,7 +108,26 @@ public class ServicioVentas(
     public virtual async Task AnularVentaAsync(int ventaId, string motivo, string? origen)
     {
         sesion.Exigir(Permiso.AnularVenta);
+        await EjecutarAnulacionAsync(ventaId, motivo, origen);
+    }
 
+    public virtual async Task AnularVentaConSupervisorAsync(
+        int ventaId,
+        string motivo,
+        Empleado supervisor)
+    {
+        if (supervisor is null || !supervisor.Activo
+            || supervisor.Rol is null || !supervisor.Rol.Tiene(Permiso.AnularVenta))
+            throw new AccesoDenegadoException(Permiso.AnularVenta);
+
+        await EjecutarAnulacionAsync(
+            ventaId,
+            motivo,
+            $"Supervisor {supervisor.NombreCompleto} (ID {supervisor.Id})");
+    }
+
+    private async Task EjecutarAnulacionAsync(int ventaId, string motivo, string? origen)
+    {
         var venta = await ventas.ObtenerPorIdAsync(ventaId)
             ?? throw new VentaInvalidaException("La venta no existe.");
 

@@ -156,6 +156,7 @@
 
                     <!-- Botón Principal de Ingreso -->
                     <Button Command="{Binding IngresarCommand}"
+                            IsEnabled="{Binding !Cargando}"
                             IsDefault="True"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"
@@ -206,6 +207,7 @@
                                 Padding="12">
                             <StackPanel Spacing="10">
                                 <Button Command="{Binding SembrarDatosDemoCommand}"
+                                        IsEnabled="{Binding !Cargando}"
                                         HorizontalAlignment="Stretch"
                                         HorizontalContentAlignment="Center"
                                         MinHeight="36"

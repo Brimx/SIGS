@@ -46,6 +46,56 @@ public partial class PosViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void CerrarModalCantidad()
+    {
+        ModalCantidadAbierto = false;
+        SolicitarFocoEscaneo?.Invoke();
+    }
+
+    [RelayCommand]
+    public void ManejarEscape()
+    {
+        if (ModalSupervisorAbierto)
+        {
+            CerrarModalSupervisor();
+            return;
+        }
+        if (ModalCobroAbierto)
+        {
+            CerrarModalCobro();
+            return;
+        }
+        if (ModalCantidadAbierto)
+        {
+            CerrarModalCantidad();
+            return;
+        }
+        if (ModalBusquedaAbierto)
+        {
+            CerrarModalBusqueda();
+            return;
+        }
+        if (ModalVentasEnEsperaAbierto)
+        {
+            CerrarModalVentasEnEspera();
+            return;
+        }
+        if (ModalRegistroClienteAbierto)
+        {
+            ModalRegistroClienteAbierto = false;
+            SolicitarFocoEscaneo?.Invoke();
+            return;
+        }
+        if (MostrarVistaPreviaTicket)
+        {
+            CerrarVistaPreviaTicket();
+            return;
+        }
+
+        SolicitarCancelarVenta();
+    }
+
+    [RelayCommand]
     private void AbrirModalBusqueda()
     {
         ModalBusquedaAbierto = true;

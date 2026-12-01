@@ -198,6 +198,18 @@
                         <TextBox Text="{Binding MotivoMermaInput}" />
                     </StackPanel>
 
+                    <Border IsVisible="{Binding TieneErrorModal}"
+                            Background="{DynamicResource BrushErrorSubtle}"
+                            BorderBrush="{DynamicResource BrushErrorText}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusSmall}"
+                            Padding="10,8">
+                        <TextBlock Text="{Binding ErrorModal}"
+                                   Foreground="{DynamicResource BrushErrorText}"
+                                   TextWrapping="Wrap"
+                                   FontSize="{StaticResource FontSizeCaption}" />
+                    </Border>
+
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                         <Button Command="{Binding CerrarModalMermaCommand}">
                             <TextBlock Text="Cancelar" />

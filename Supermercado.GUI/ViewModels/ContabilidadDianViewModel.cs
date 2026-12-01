@@ -218,7 +218,11 @@ public partial class ContabilidadDianViewModel : ViewModelBase
     public async Task RegistrarGastoOperativoAsync()
     {
         if (string.IsNullOrWhiteSpace(DescripcionGastoInput) || MontoGastoInput <= 0)
+        {
+            TieneError = true;
+            MensajeEstado = "Ingrese una descripción y un monto mayor a cero para registrar el gasto.";
             return;
+        }
 
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;

@@ -264,10 +264,17 @@ public partial class PersonalRolesViewModel : ViewModelBase
     [RelayCommand]
     public async Task RegistrarEmpleadoAsync()
     {
+        if (CargoFormularioSeleccionado is null || RolFormularioSeleccionado is null)
+        {
+            TieneError = true;
+            MensajeEstado = "Seleccione un cargo y un rol antes de registrar el empleado.";
+            return;
+        }
+
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
         var servicioEmpleados = _servicioEmpleados ?? servicios?.GetService<ServicioPersonal>();
-        if (servicioEmpleados is null || CargoFormularioSeleccionado is null || RolFormularioSeleccionado is null)
+        if (servicioEmpleados is null)
             return;
 
         TieneError = false;
@@ -306,7 +313,11 @@ public partial class PersonalRolesViewModel : ViewModelBase
     public async Task CrearUsuarioParaEmpleadoAsync()
     {
         if (EmpleadoSeleccionado is null)
+        {
+            TieneError = true;
+            MensajeEstado = "Seleccione primero un empleado en la tabla para asignarle usuario.";
             return;
+        }
 
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
@@ -340,7 +351,11 @@ public partial class PersonalRolesViewModel : ViewModelBase
     public async Task DesactivarEmpleadoSeleccionadoAsync()
     {
         if (EmpleadoSeleccionado is null)
+        {
+            TieneError = true;
+            MensajeEstado = "Seleccione primero un empleado en la tabla para desactivarlo.";
             return;
+        }
 
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
@@ -367,7 +382,11 @@ public partial class PersonalRolesViewModel : ViewModelBase
     public async Task DesbloquearUsuarioSeleccionadoAsync()
     {
         if (EmpleadoSeleccionado?.UsuarioAsociado is null)
+        {
+            TieneError = true;
+            MensajeEstado = "Seleccione un empleado con cuenta de usuario para desbloquear.";
             return;
+        }
 
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
@@ -378,9 +397,10 @@ public partial class PersonalRolesViewModel : ViewModelBase
         TieneError = false;
         try
         {
+            var nombreUsuario = EmpleadoSeleccionado.UsuarioAsociado.NombreUsuario;
             await servicioUsuarios.DesbloquearAsync(EmpleadoSeleccionado.UsuarioAsociado.Id);
             await CargarDatosAsync();
-            MensajeEstado = $"Cuenta '{EmpleadoSeleccionado.UsuarioAsociado.NombreUsuario}' desbloqueada.";
+            MensajeEstado = $"Cuenta '{nombreUsuario}' desbloqueada.";
         }
         catch (Exception ex)
         {
@@ -393,7 +413,11 @@ public partial class PersonalRolesViewModel : ViewModelBase
     public async Task RestablecerClaveTemporalAsync()
     {
         if (EmpleadoSeleccionado?.UsuarioAsociado is null)
+        {
+            TieneError = true;
+            MensajeEstado = "Seleccione un empleado con cuenta de usuario para restablecer la clave.";
             return;
+        }
 
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
@@ -404,9 +428,10 @@ public partial class PersonalRolesViewModel : ViewModelBase
         TieneError = false;
         try
         {
+            var nombreUsuario = EmpleadoSeleccionado.UsuarioAsociado.NombreUsuario;
             var temporal = await servicioUsuarios.RestablecerClaveTemporalAsync(EmpleadoSeleccionado.UsuarioAsociado.Id);
             await CargarDatosAsync();
-            MensajeEstado = $"Clave temporal generada para '{EmpleadoSeleccionado.UsuarioAsociado.NombreUsuario}': {temporal} (entregar al empleado).";
+            MensajeEstado = $"Clave temporal generada para '{nombreUsuario}': {temporal} (entregar al empleado).";
         }
         catch (Exception ex)
         {
@@ -452,7 +477,11 @@ public partial class PersonalRolesViewModel : ViewModelBase
     public async Task CrearNuevoRolAsync()
     {
         if (string.IsNullOrWhiteSpace(NuevoRolNombreInput))
+        {
+            TieneError = true;
+            MensajeEstado = "Escriba el nombre del nuevo rol.";
             return;
+        }
 
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
@@ -484,7 +513,11 @@ public partial class PersonalRolesViewModel : ViewModelBase
     public async Task CrearNuevoCargoAsync()
     {
         if (string.IsNullOrWhiteSpace(NuevoCargoNombreInput))
+        {
+            TieneError = true;
+            MensajeEstado = "Escriba el nombre del nuevo cargo.";
             return;
+        }
 
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;

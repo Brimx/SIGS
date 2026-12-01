@@ -189,12 +189,15 @@ namespace Supermercado.GUI.Servicios.Impresion
         public Task<byte[]> GenerarComandosEscPosAsync(Venta venta, CancellationToken ct = default)
             => generadorTicket.GenerarPdfAsync(venta);
 
+        public string ObtenerRutaPdf(Venta venta)
+            => Path.Combine(CarpetaExportacion, $"Ticket_POS{venta.Id}.pdf");
+
         public async Task ImprimirTicketVentaAsync(Venta venta, CancellationToken ct = default)
         {
             Directory.CreateDirectory(CarpetaExportacion);
             var pdfBytes = await generadorTicket.GenerarPdfAsync(venta);
 
-            var rutaPdf = Path.Combine(CarpetaExportacion, $"Ticket_POS{venta.Id}.pdf");
+            var rutaPdf = ObtenerRutaPdf(venta);
 
             await File.WriteAllBytesAsync(rutaPdf, pdfBytes, ct);
         }
@@ -430,7 +433,10 @@ namespace Supermercado.GUI.Servicios.Impresion
             try
             {
                 var valor = await parametros.ObtenerTextoAsync(clave);
-                return string.IsNullOrWhiteSpace(valor) ? porDefecto : valor;
+                return string.IsNullOrWhiteSpace(valor)
+                    || string.Equals(valor.Trim(), "COMPLETAR", StringComparison.OrdinalIgnoreCase)
+                    ? porDefecto
+                    : valor;
             }
             catch
             {

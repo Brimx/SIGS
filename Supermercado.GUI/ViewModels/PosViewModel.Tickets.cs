@@ -38,7 +38,7 @@ public partial class PosViewModel : ViewModelBase
                 .Select(c => new LineaVenta(c.CodigoBarras, c.Cantidad))
                 .ToList();
 
-            var identificador = ClienteActual?.NombreCompleto
+            var identificador = ClienteActual?.Documento
                 ?? (string.IsNullOrWhiteSpace(DocumentoClienteInput)
                     ? $"Ticket-{DateTime.Now:HH:mm:ss}"
                     : DocumentoClienteInput.Trim());

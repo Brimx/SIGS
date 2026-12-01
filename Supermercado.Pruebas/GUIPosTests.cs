@@ -1,5 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
 using Supermercado.Entidades.Finanzas;
 using Supermercado.Entidades.Productos;
+using Supermercado.Entidades.Seguridad;
 using Supermercado.Entidades.Ventas;
 using Supermercado.GUI.Servicios.Impresion;
 using Supermercado.GUI.ViewModels;
@@ -437,5 +439,124 @@ public class PlantillaYRegulacionGuiTests
         Assert.Equal("C", PlantillaTicketPos.ObtenerCodigoTarifa(0));
         Assert.Equal("M", PlantillaTicketPos.ObtenerCodigoTarifa(500));
         Assert.Equal("J", PlantillaTicketPos.ObtenerCodigoTarifa(1900));
+    }
+
+    [Fact]
+    public void PosViewModel_ManejarEscape_CierraModalSinLimpiarCarrito()
+    {
+        var pos = new PosViewModel();
+        var prod = new ProductoUnitario
+        {
+            Id = 11,
+            CodigoBarras = "770888",
+            Nombre = "Leche Entera 1L",
+            PrecioVenta = 4200,
+            Impuesto = new Iva { PuntosBasicos = 0 }
+        };
+
+        pos.AgregarProductoAlCarrito(prod, 1);
+        pos.ModalCantidadAbierto = true;
+
+        pos.ManejarEscape();
+
+        Assert.False(pos.ModalCantidadAbierto);
+        Assert.Single(pos.Carrito);
+    }
+
+    [Fact]
+    public void DashboardViewModel_AlternarEdicion_NotificaEtiquetaModoEdicion()
+    {
+        var vm = new DashboardViewModel();
+        var notificadas = new List<string?>();
+        vm.PropertyChanged += (_, e) => notificadas.Add(e.PropertyName);
+
+        Assert.Equal("Personalizar", vm.EtiquetaModoEdicion);
+        vm.AlternarEdicion();
+
+        Assert.True(vm.EnEdicion);
+        Assert.Equal("Listo", vm.EtiquetaModoEdicion);
+        Assert.Contains(nameof(DashboardViewModel.EtiquetaModoEdicion), notificadas);
+    }
+
+    [Fact]
+    public async Task FlujoCompletoSqlite_RegistrarVentaGenerarFacturaPdfYAnularConSupervisor()
+    {
+        var carpetaTemp = Path.Combine(Path.GetTempPath(), $"sigs_test_{Guid.NewGuid():N}");
+        var rutaDb = Path.Combine(carpetaTemp, "sigs_test.db");
+        var carpetaPdf = Path.Combine(carpetaTemp, "pdf");
+
+        try
+        {
+            var servicios = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+            Supermercado.Logica.ExtensionesLogica.AgregarLogica(servicios, rutaDb);
+            servicios.AddScoped<IImpresorTicket, ImpresorTicketEscPos>();
+            servicios.AddScoped<ImpresorTicketPdf>();
+
+            using var sp = servicios.BuildServiceProvider();
+            using (var scopeInit = sp.CreateScope())
+            {
+                var init = scopeInit.ServiceProvider.GetRequiredService<Supermercado.Datos.InicializadorBaseDatos>();
+                await init.CrearYSembrarAsync();
+                var demo = scopeInit.ServiceProvider.GetRequiredService<Supermercado.Logica.DatosDemo.GeneradorDatosDemo>();
+                await demo.GenerarAsync();
+            }
+
+            // 1. Iniciar sesión como cajero (sin Permiso.AnularVenta)
+            using (var scopeLogin = sp.CreateScope())
+            {
+                var auth = scopeLogin.ServiceProvider.GetRequiredService<ServicioAutenticacion>();
+                await auth.IniciarSesionAsync("cajero", "Cajero123*");
+            }
+
+            // 2. Registrar venta y generar tirilla + factura PDF
+            Venta ventaEmitida;
+            using (var scopeVenta = sp.CreateScope())
+            {
+                var ventas = scopeVenta.ServiceProvider.GetRequiredService<ServicioVentas>();
+                var productos = scopeVenta.ServiceProvider.GetRequiredService<ServicioProductos>();
+                var prod = await productos.BuscarPorCodigoBarrasAsync("7701001");
+                Assert.NotNull(prod);
+                ventaEmitida = await ventas.RegistrarVentaAsync(new SolicitudVenta(
+                    Lineas: [new LineaVenta(prod.CodigoBarras, 1)],
+                    Pagos: [new PagoEfectivo { Monto = Math.Max(prod.PrecioVenta, 10000) }],
+                    CajaId: 1));
+
+                Assert.True(ventaEmitida.Id > 0);
+
+                var impresorEscPos = scopeVenta.ServiceProvider.GetRequiredService<IImpresorTicket>();
+                var tirilla = await impresorEscPos.FormatearTirillaTextoAsync(ventaEmitida);
+                Assert.DoesNotContain("COMPLETAR", tirilla);
+                Assert.Contains($"POS-{ventaEmitida.Id}", tirilla);
+
+                var impresorPdf = scopeVenta.ServiceProvider.GetRequiredService<ImpresorTicketPdf>();
+                impresorPdf.CarpetaExportacion = carpetaPdf;
+                await impresorPdf.ImprimirTicketVentaAsync(ventaEmitida);
+                var rutaPdf = impresorPdf.ObtenerRutaPdf(ventaEmitida);
+                Assert.True(File.Exists(rutaPdf));
+                var bytes = await File.ReadAllBytesAsync(rutaPdf);
+                Assert.True(bytes.Length > 500);
+                Assert.Equal((byte)'%', bytes[0]);
+                Assert.Equal((byte)'P', bytes[1]);
+                Assert.Equal((byte)'D', bytes[2]);
+                Assert.Equal((byte)'F', bytes[3]);
+            }
+
+            // 3. Anular la venta desde sesión de Cajero con autorización de supervisor Gerente
+            using (var scopeAnular = sp.CreateScope())
+            {
+                var auth = scopeAnular.ServiceProvider.GetRequiredService<ServicioAutenticacion>();
+                var ventas = scopeAnular.ServiceProvider.GetRequiredService<ServicioVentas>();
+
+                var supervisor = await auth.ValidarSupervisorAsync("gerente", "3344", Permiso.AnularVenta);
+                await ventas.AnularVentaConSupervisorAsync(ventaEmitida.Id, "Prueba de anulación autorizada", supervisor);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(carpetaTemp))
+            {
+                try { Directory.Delete(carpetaTemp, recursive: true); } catch { }
+            }
+        }
     }
 }

@@ -299,14 +299,14 @@ public class GeneradorTicketQuestPdf(
 
     public async Task<byte[]> GenerarPdfAsync(Venta venta)
     {
-        var nombreNegocio = await parametros.ObtenerTextoAsync(
-            ClavesParametro.NegocioNombre);
-        var nit = await parametros.ObtenerTextoAsync(
-            ClavesParametro.NegocioNit);
-        var direccion = await parametros.ObtenerTextoAsync(
-            ClavesParametro.NegocioDireccion);
-        var telefono = await parametros.ObtenerTextoAsync(
-            ClavesParametro.NegocioTelefono);
+        var nombreNegocio = await ObtenerParametroConRespaldoAsync(
+            ClavesParametro.NegocioNombre, "SUPERMERCADO SIGS S.A.S.");
+        var nit = await ObtenerParametroConRespaldoAsync(
+            ClavesParametro.NegocioNit, "900.480.569-1");
+        var direccion = await ObtenerParametroConRespaldoAsync(
+            ClavesParametro.NegocioDireccion, "CL 18 BIS 1 #36-04");
+        var telefono = await ObtenerParametroConRespaldoAsync(
+            ClavesParametro.NegocioTelefono, "3009124523");
 
         var doc = Document.Create(contenedor =>
         {
@@ -320,23 +320,21 @@ public class GeneradorTicketQuestPdf(
                 {
                     col.Item().AlignCenter().Text(nombreNegocio)
                         .Bold().FontSize(11);
-                    col.Item().AlignCenter().Text(nit);
+                    col.Item().AlignCenter().Text($"NIT: {nit}");
                     col.Item().AlignCenter().Text(direccion);
-                    col.Item().AlignCenter().Text(telefono);
+                    col.Item().AlignCenter().Text($"Tel: {telefono}");
                     col.Item().LineHorizontal(1);
-                    col.Item().Text($"Ticket #: {venta.Id}");
+                    col.Item().Text($"Factura POS #: POS-{venta.Id}");
                     col.Item().Text(
-                        $"Fecha: {venta.Fecha:yyyy-MM-dd HH:mm:ss} UTC");
+                        $"Fecha: {venta.Fecha.ToLocalTime():yyyy-MM-dd HH:mm:ss}");
                     col.Item().Text($"Turno #: {venta.TurnoCajaId}");
-                    if (venta.Cliente is not null || venta.ClienteId is not null)
-                    {
-                        var nombre = venta.Cliente?.NombreCompleto;
-                        var doc = venta.Cliente?.Documento;
-                        var textoCliente = !string.IsNullOrWhiteSpace(nombre)
-                            ? $"Cliente: {nombre} ({doc})"
-                            : $"Cliente ID: {venta.ClienteId}";
-                        col.Item().Text(textoCliente);
-                    }
+                    var nombreCliente = !string.IsNullOrWhiteSpace(venta.NombreAdquirente)
+                        ? venta.NombreAdquirente
+                        : venta.Cliente?.NombreCompleto ?? Venta.NombreConsumidorFinal;
+                    var docCliente = !string.IsNullOrWhiteSpace(venta.DocumentoAdquirente)
+                        ? venta.DocumentoAdquirente
+                        : venta.Cliente?.Documento ?? Venta.DocumentoConsumidorFinal;
+                    col.Item().Text($"Cliente: {nombreCliente} ({docCliente})");
                     col.Item().LineHorizontal(1);
                 });
 
@@ -360,7 +358,11 @@ public class GeneradorTicketQuestPdf(
 
                         foreach (var det in venta.Detalles)
                         {
-                            var desc = $"{det.Cantidad}x Prod {det.ProductoId}";
+                            var nombreProd = det.Producto?.Nombre ?? $"Prod {det.ProductoId}";
+                            var cantidadTexto = det.Producto is Supermercado.Entidades.Productos.ProductoPesado
+                                ? $"{det.Cantidad / 1000.0m:0.000}kg"
+                                : $"{det.Cantidad}x";
+                            var desc = $"{cantidadTexto} {nombreProd}";
                             tabla.Cell().Text(desc);
                             tabla.Cell().AlignRight().Text($"${det.Iva:N0}");
                             tabla.Cell().AlignRight().Text(
@@ -393,6 +395,22 @@ public class GeneradorTicketQuestPdf(
         });
 
         return doc.GeneratePdf();
+    }
+
+    private async Task<string> ObtenerParametroConRespaldoAsync(string clave, string respaldo)
+    {
+        try
+        {
+            var valor = await parametros.ObtenerTextoAsync(clave);
+            return string.IsNullOrWhiteSpace(valor)
+                || string.Equals(valor.Trim(), "COMPLETAR", StringComparison.OrdinalIgnoreCase)
+                ? respaldo
+                : valor;
+        }
+        catch
+        {
+            return respaldo;
+        }
     }
 }
 }

@@ -186,6 +186,7 @@ public partial class DashboardViewModel : ViewModelBase
     public partial string MensajeEstado { get; set; } = "Indicadores operativos en tiempo real.";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EtiquetaModoEdicion))]
     public partial bool EnEdicion { get; set; }
 
     [ObservableProperty]

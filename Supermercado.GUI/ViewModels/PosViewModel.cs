@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Supermercado.Entidades.Clientes;
 using Supermercado.Entidades.Excepciones;
+using Supermercado.Entidades.Personal;
 using Supermercado.Entidades.Productos;
 using Supermercado.Entidades.Seguridad;
 using Supermercado.Entidades.Ventas;
@@ -109,7 +110,8 @@ public partial class PosViewModel : ViewModelBase
     private readonly TraductorExcepciones? _traductor;
     private readonly IServiceScopeFactory? _scopeFactory;
     private string? _claveIdempotenciaCobro;
-    private Func<Task>? _accionPendienteSupervisor;
+    private Func<Empleado, Task>? _accionPendienteSupervisor;
+    private Venta? _ultimaVentaRegistrada;
 
     public ObservableCollection<LineaVentaItemViewModel> Carrito { get; } = [];
     public ObservableCollection<Producto> ResultadosBusqueda { get; } = [];
@@ -289,6 +291,20 @@ public partial class PosViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string UltimoTicketTexto { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TieneErrorModalPos))]
+    public partial string ErrorModalPos { get; set; } = string.Empty;
+
+    public bool TieneErrorModalPos => !string.IsNullOrWhiteSpace(ErrorModalPos);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TieneMensajePdfExportado))]
+    public partial string MensajePdfExportado { get; set; } = string.Empty;
+
+    public bool TieneMensajePdfExportado => !string.IsNullOrWhiteSpace(MensajePdfExportado);
+
+    public bool PuedeExportarPdf => _ultimaVentaRegistrada is not null;
 
     public bool PuedeCobrar => Carrito.Count > 0 && TieneTurnoAbierto;
     public int TotalArticulos => Carrito.Count;
