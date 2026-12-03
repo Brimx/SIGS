@@ -244,7 +244,7 @@ public class FlujoPuntaAPuntaSqliteTests
     }
 }
 
-public class EventoOutboxSqliteTests
+public class IdempotenciaSqliteTests
 {
     [Fact]
     public async Task Venta_ConClaveIdempotencia_SeGuardaYRecupera()
