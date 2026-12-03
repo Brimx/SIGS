@@ -39,10 +39,14 @@ public class Lote : EntidadBase
     public long CostoUnitario { get; set; }
 
     public bool EstaVencido(DateOnly hoy)
-        => FechaVencimiento < hoy;
+    {
+        return FechaVencimiento < hoy;
+    }
 
     public int DiasParaVencer(DateOnly hoy)
-        => FechaVencimiento.DayNumber - hoy.DayNumber;
+    {
+        return FechaVencimiento.DayNumber - hoy.DayNumber;
+    }
 }
 
 // PrecioVenta es el precio por kilo; la cantidad va en gramos.
@@ -53,13 +57,17 @@ public sealed class ProductoPesado : Producto
     public override string UnidadMedida => "kg";
 
     public override long CalcularSubtotal(int cantidadEnGramos)
-        => Dinero.DividirRedondeando(PrecioVenta * cantidadEnGramos, GramosPorKilo);
+    {
+        return Dinero.DividirRedondeando(PrecioVenta * cantidadEnGramos, GramosPorKilo);
+    }
 }
 
 public sealed class ProductoUnitario : Producto
 {
     public override long CalcularSubtotal(int cantidad)
-        => PrecioVenta * cantidad;
+    {
+        return PrecioVenta * cantidad;
+    }
 }
 
 public class Proveedor : EntidadBase

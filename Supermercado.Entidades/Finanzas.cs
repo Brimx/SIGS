@@ -27,7 +27,7 @@ public class Nomina : EntidadBase
         if (anio <= 0)
             throw new ValidacionException("El año de la nómina no es válido.");
 
-        if (mes is < 1 or > 12)
+        if (mes < 1 || mes > 12)
             throw new ValidacionException("El mes de la nómina no es válido.");
 
         if (parametros.SalarioMinimo <= 0)
@@ -89,9 +89,11 @@ public abstract class Impuesto : EntidadBase
 public sealed class Iva : Impuesto
 {
     public override long Calcular(long baseGravable)
-        => Dinero.DividirRedondeando(
+    {
+        return Dinero.DividirRedondeando(
             baseGravable * PuntosBasicos,
             Dinero.PuntosBasicosCien + PuntosBasicos);
+    }
 }
 
 public record ParametrosNomina(
@@ -106,8 +108,11 @@ public sealed class Retencion : Impuesto
     public long BaseMinima { get; set; }
 
     public override long Calcular(long baseGravable)
-        => baseGravable < BaseMinima
-            ? 0
-            : Dinero.Porcentaje(baseGravable, PuntosBasicos);
+    {
+        if (baseGravable < BaseMinima)
+            return 0;
+
+        return Dinero.Porcentaje(baseGravable, PuntosBasicos);
+    }
 }
 }

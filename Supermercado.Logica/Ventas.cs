@@ -15,37 +15,67 @@ using Supermercado.Logica.Seguridad;
 
 namespace Supermercado.Logica.Ventas
 {
-public class ServicioVentas(
-    ProductoRepositorio productos,
-    IVentaRepositorio ventas,
-    TurnoCajaRepositorio turnos,
-    ServicioInventario inventario,
-    ClienteRepositorio clientes,
-    ServicioParametros parametros,
-    ServicioAuditoria auditoria,
-    SesionActual sesion,
-    TimeProvider reloj,
-    VentaEnEsperaRepositorio? ventasEnEspera = null)
+public class ServicioVentas
 {
+    private readonly ProductoRepositorio _productos;
+    private readonly IVentaRepositorio _ventas;
+    private readonly TurnoCajaRepositorio _turnos;
+    private readonly ServicioInventario _inventario;
+    private readonly ClienteRepositorio _clientes;
+    private readonly ServicioParametros _parametros;
+    private readonly ServicioAuditoria _auditoria;
+    private readonly SesionActual _sesion;
+    private readonly TimeProvider _reloj;
+    private readonly VentaEnEsperaRepositorio? _ventasEnEspera;
+
+    public ServicioVentas(
+        ProductoRepositorio productos,
+        IVentaRepositorio ventas,
+        TurnoCajaRepositorio turnos,
+        ServicioInventario inventario,
+        ClienteRepositorio clientes,
+        ServicioParametros parametros,
+        ServicioAuditoria auditoria,
+        SesionActual sesion,
+        TimeProvider reloj,
+        VentaEnEsperaRepositorio? ventasEnEspera = null)
+    {
+        _productos = productos;
+        _ventas = ventas;
+        _turnos = turnos;
+        _inventario = inventario;
+        _clientes = clientes;
+        _parametros = parametros;
+        _auditoria = auditoria;
+        _sesion = sesion;
+        _reloj = reloj;
+        _ventasEnEspera = ventasEnEspera;
+    }
+
     public virtual async Task<Venta> RegistrarVentaAsync(SolicitudVenta solicitud)
     {
-        sesion.Exigir(Permiso.Vender);
+        _sesion.Exigir(Permiso.Vender);
 
         if (!string.IsNullOrWhiteSpace(solicitud.ClaveIdempotencia))
         {
-            var existente = await ventas
+            var existente = await _ventas
                 .ObtenerPorClaveIdempotenciaAsync(solicitud.ClaveIdempotencia.Trim());
-            if (existente is not null)
+            if (existente != null)
                 return existente;
         }
 
-        var turno = await (solicitud.CajaId.HasValue
-                ? turnos.ObtenerAbiertoPorCajaAsync(solicitud.CajaId.Value)
-                : turnos.ObtenerAbiertoPorEmpleadoAsync(sesion.EmpleadoId))
-            ?? throw new TurnoInvalidoException("Abre un turno primero.");
+        TurnoCaja? turno;
+        if (solicitud.CajaId.HasValue)
+            turno = await _turnos.ObtenerAbiertoPorCajaAsync(solicitud.CajaId.Value);
+        else
+            turno = await _turnos.ObtenerAbiertoPorEmpleadoAsync(_sesion.EmpleadoId);
+
+        if (turno == null)
+            throw new TurnoInvalidoException("Abre un turno primero.");
+
         var venta = new Venta
         {
-            Fecha = reloj.AhoraUtc(),
+            Fecha = _reloj.AhoraUtc(),
             TurnoCajaId = turno.Id,
             ClaveIdempotencia = string.IsNullOrWhiteSpace(solicitud.ClaveIdempotencia)
                 ? null
@@ -54,12 +84,12 @@ public class ServicioVentas(
 
         foreach (var linea in solicitud.Lineas)
         {
-            var (prod, cant) = await BuscarYResolverCantidadAsync(linea);
-            venta.AgregarProducto(prod, cant);
+            var resultado = await BuscarYResolverCantidadAsync(linea);
+            venta.AgregarProducto(resultado.Producto, resultado.Cantidad);
         }
 
-        // Switch de régimen tributario: si no es responsable de IVA, desactiva extracción de IVA
-        var responsableIva = await parametros.ObtenerBoolAsync(
+        // Si el negocio no es responsable de IVA, se deja en 0 en cada línea.
+        var responsableIva = await _parametros.ObtenerBoolAsync(
             ClavesParametro.ResponsableIva, porDefecto: true);
         if (!responsableIva)
         {
@@ -71,12 +101,11 @@ public class ServicioVentas(
         }
 
         var cliente = await BuscarClienteAsync(solicitud);
-        if (cliente is not null)
+        if (cliente != null)
             venta.ClienteId = cliente.Id;
 
-        // Protección de datos personales (Ley 1581 / Habeas Data):
-        // Si el cliente no autorizó tratamiento de datos, se fuerza Consumidor Final
-        if (cliente is not null && cliente.AutorizaTratamientoDatos)
+        // Ley 1581 / Habeas Data: sin autorización se factura a Consumidor Final.
+        if (cliente != null && cliente.AutorizaTratamientoDatos)
         {
             venta.DocumentoAdquirente = cliente.Documento;
             venta.NombreAdquirente = cliente.NombreCompleto;
@@ -92,10 +121,10 @@ public class ServicioVentas(
 
         venta.Cerrar();
 
-        await ventas.AgregarAsync(venta);
+        await _ventas.AgregarAsync(venta);
 
         foreach (var detalle in venta.Detalles)
-            await inventario.DescontarVentaAsync(
+            await _inventario.DescontarVentaAsync(
                 detalle.ProductoId, detalle.Cantidad, venta);
 
         await GuardarAsync();
@@ -103,11 +132,13 @@ public class ServicioVentas(
     }
 
     public virtual Task AnularVentaAsync(int ventaId, string motivo)
-        => AnularVentaAsync(ventaId, motivo, null);
+    {
+        return AnularVentaAsync(ventaId, motivo, null);
+    }
 
     public virtual async Task AnularVentaAsync(int ventaId, string motivo, string? origen)
     {
-        sesion.Exigir(Permiso.AnularVenta);
+        _sesion.Exigir(Permiso.AnularVenta);
         await EjecutarAnulacionAsync(ventaId, motivo, origen);
     }
 
@@ -116,8 +147,8 @@ public class ServicioVentas(
         string motivo,
         Empleado supervisor)
     {
-        if (supervisor is null || !supervisor.Activo
-            || supervisor.Rol is null || !supervisor.Rol.Tiene(Permiso.AnularVenta))
+        if (supervisor == null || !supervisor.Activo
+            || supervisor.Rol == null || !supervisor.Rol.Tiene(Permiso.AnularVenta))
             throw new AccesoDenegadoException(Permiso.AnularVenta);
 
         await EjecutarAnulacionAsync(
@@ -128,36 +159,41 @@ public class ServicioVentas(
 
     private async Task EjecutarAnulacionAsync(int ventaId, string motivo, string? origen)
     {
-        var venta = await ventas.ObtenerPorIdAsync(ventaId)
-            ?? throw new VentaInvalidaException("La venta no existe.");
+        var venta = await _ventas.ObtenerPorIdAsync(ventaId);
+        if (venta == null)
+            throw new VentaInvalidaException("La venta no existe.");
 
         if (venta.Estado == EstadoVenta.Anulada)
             throw new VentaInvalidaException("La venta ya está anulada.");
 
         venta.Anular(motivo);
-        await inventario.ReintegrarVentaAsync(ventaId);
-        ventas.Actualizar(venta);
-        await auditoria.RegistrarAsync(
+        await _inventario.ReintegrarVentaAsync(ventaId);
+        _ventas.Actualizar(venta);
+
+        var detalleAuditoria = string.IsNullOrWhiteSpace(origen)
+            ? motivo
+            : $"Origen: {origen} | Motivo: {motivo}";
+
+        await _auditoria.RegistrarAsync(
             AccionAuditoria.VentaAnulada,
             nameof(Venta),
             ventaId,
-            string.IsNullOrWhiteSpace(origen)
-                ? motivo
-                : $"Origen: {origen} | Motivo: {motivo}");
+            detalleAuditoria);
 
         await GuardarAsync();
     }
 
     private async Task<Cliente?> BuscarClienteAsync(SolicitudVenta solicitud)
     {
-        if (solicitud.ClienteId is null)
+        if (solicitud.ClienteId == null)
             return null;
 
-        var cliente = await clientes.ObtenerPorIdAsync(solicitud.ClienteId.Value)
-            ?? throw new VentaInvalidaException("El cliente no existe.");
+        var cliente = await _clientes.ObtenerPorIdAsync(solicitud.ClienteId.Value);
+        if (cliente == null)
+            throw new VentaInvalidaException("El cliente no existe.");
+
         if (!cliente.Activo)
-            throw new VentaInvalidaException(
-                $"{cliente.NombreCompleto} está inactivo.");
+            throw new VentaInvalidaException($"{cliente.NombreCompleto} está inactivo.");
 
         return cliente;
     }
@@ -166,23 +202,22 @@ public class ServicioVentas(
         LineaVenta linea)
     {
         var balanza = ParserCodigoBalanza.Parsear(linea.CodigoBarras);
-        var producto = await productos
+        var producto = await _productos
             .ObtenerPorCodigoBarrasAsync(linea.CodigoBarras);
 
-        if (producto is null && balanza.EsCodigoBalanza)
+        if (producto == null && balanza.EsCodigoBalanza)
         {
-            // Intentar buscar por PLU directo (ej: 20890) o sin ceros
-            producto = await productos.ObtenerPorCodigoBarrasAsync(balanza.Plu)
-                ?? await productos.ObtenerPorCodigoBarrasAsync(balanza.Plu.TrimStart('0'));
+            // Intentar buscar por PLU directo (ej: 20890) o sin ceros iniciales.
+            producto = await _productos.ObtenerPorCodigoBarrasAsync(balanza.Plu);
+            if (producto == null)
+                producto = await _productos.ObtenerPorCodigoBarrasAsync(balanza.Plu.TrimStart('0'));
         }
 
-        if (producto is null)
-            throw new VentaInvalidaException(
-                $"No existe el código {linea.CodigoBarras}.");
+        if (producto == null)
+            throw new VentaInvalidaException($"No existe el código {linea.CodigoBarras}.");
 
         if (!producto.Activo)
-            throw new VentaInvalidaException(
-                $"{producto.Nombre} no está activo.");
+            throw new VentaInvalidaException($"{producto.Nombre} no está activo.");
 
         var cantidad = linea.Cantidad;
         if (producto is ProductoPesado && balanza.EsCodigoBalanza && balanza.Gramos > 0 && cantidad <= 1)
@@ -203,21 +238,21 @@ public class ServicioVentas(
         long totalEstimado,
         string? nota = null)
     {
-        sesion.Exigir(Permiso.Vender);
+        _sesion.Exigir(Permiso.Vender);
 
-        if (ventasEnEspera is null)
+        if (_ventasEnEspera == null)
             throw new InvalidOperationException("Repositorio de ventas en espera no configurado.");
 
-        if (lineas is null || lineas.Count == 0)
+        if (lineas == null || lineas.Count == 0)
             throw new ValidacionException("No se puede suspender una venta sin productos.");
 
         var ventaEnEspera = new VentaEnEspera
         {
             CajaId = cajaId,
-            EmpleadoId = sesion.EmpleadoId,
-            FechaCreacion = reloj.AhoraUtc(),
+            EmpleadoId = _sesion.EmpleadoId,
+            FechaCreacion = _reloj.AhoraUtc(),
             IdentificadorCliente = string.IsNullOrWhiteSpace(identificadorCliente)
-                ? $"Ticket-{reloj.AhoraUtc():HH:mm:ss}"
+                ? $"Ticket-{_reloj.AhoraUtc():HH:mm:ss}"
                 : identificadorCliente.Trim(),
             ClienteId = clienteId,
             LineasJson = JsonSerializer.Serialize(lineas),
@@ -226,8 +261,8 @@ public class ServicioVentas(
             Recuperada = false
         };
 
-        await ventasEnEspera.AgregarAsync(ventaEnEspera);
-        await auditoria.RegistrarAsync(
+        await _ventasEnEspera.AgregarAsync(ventaEnEspera);
+        await _auditoria.RegistrarAsync(
             AccionAuditoria.VentaSuspendida,
             nameof(VentaEnEspera),
             ventaEnEspera.Id,
@@ -239,45 +274,47 @@ public class ServicioVentas(
 
     public virtual async Task<IReadOnlyList<ItemVentaEnEspera>> ObtenerVentasEnEsperaAsync(int cajaId)
     {
-        sesion.Exigir(Permiso.Vender);
+        _sesion.Exigir(Permiso.Vender);
 
-        if (ventasEnEspera is null)
-            return [];
+        if (_ventasEnEspera == null)
+            return new List<ItemVentaEnEspera>();
 
-        var lista = await ventasEnEspera.ObtenerTodosAsync();
-        return lista
-            .Where(v => v.CajaId == cajaId && !v.Recuperada)
-            .OrderByDescending(v => v.FechaCreacion)
-            .Select(v =>
-            {
-                var lineas = DeserializarLineas(v.LineasJson);
-                var totalItems = lineas.Sum(l => l.Cantidad);
-                return new ItemVentaEnEspera(
-                    v.Id,
-                    v.FechaCreacion,
-                    v.IdentificadorCliente,
-                    totalItems,
-                    v.TotalEstimado,
-                    v.Nota);
-            })
-            .ToList();
+        var lista = await _ventasEnEspera.ObtenerTodosAsync();
+        var resultado = new List<ItemVentaEnEspera>();
+
+        foreach (var v in lista.Where(x => x.CajaId == cajaId && !x.Recuperada)
+                               .OrderByDescending(x => x.FechaCreacion))
+        {
+            var lineas = DeserializarLineas(v.LineasJson);
+            var totalItems = lineas.Sum(l => l.Cantidad);
+            resultado.Add(new ItemVentaEnEspera(
+                v.Id,
+                v.FechaCreacion,
+                v.IdentificadorCliente,
+                totalItems,
+                v.TotalEstimado,
+                v.Nota));
+        }
+
+        return resultado;
     }
 
     public virtual async Task<(VentaEnEspera Venta, IReadOnlyList<LineaVenta> Lineas)> RecuperarVentaAsync(int id)
     {
-        sesion.Exigir(Permiso.Vender);
+        _sesion.Exigir(Permiso.Vender);
 
-        if (ventasEnEspera is null)
+        if (_ventasEnEspera == null)
             throw new InvalidOperationException("Repositorio de ventas en espera no configurado.");
 
-        var venta = await ventasEnEspera.ObtenerPorIdAsync(id)
-            ?? throw new ValidacionException("La venta en espera no existe.");
+        var venta = await _ventasEnEspera.ObtenerPorIdAsync(id);
+        if (venta == null)
+            throw new ValidacionException("La venta en espera no existe.");
 
         if (venta.Recuperada)
             throw new ValidacionException("La venta en espera ya fue recuperada o cancelada.");
 
         venta.Recuperada = true;
-        ventasEnEspera.Actualizar(venta);
+        _ventasEnEspera.Actualizar(venta);
         await GuardarAsync();
 
         var lineas = DeserializarLineas(venta.LineasJson);
@@ -286,34 +323,52 @@ public class ServicioVentas(
 
     public virtual async Task CancelarVentaEnEsperaAsync(int id)
     {
-        sesion.Exigir(Permiso.Vender);
+        _sesion.Exigir(Permiso.Vender);
 
-        if (ventasEnEspera is null)
+        if (_ventasEnEspera == null)
             return;
 
-        var venta = await ventasEnEspera.ObtenerPorIdAsync(id)
-            ?? throw new ValidacionException("La venta en espera no existe.");
+        var venta = await _ventasEnEspera.ObtenerPorIdAsync(id);
+        if (venta == null)
+            throw new ValidacionException("La venta en espera no existe.");
 
         venta.Recuperada = true;
-        ventasEnEspera.Actualizar(venta);
+        _ventasEnEspera.Actualizar(venta);
         await GuardarAsync();
     }
 
+    public virtual async Task<IReadOnlyList<Venta>> ObtenerVentasCompletadasPorRangoAsync(
+        DateTime desde,
+        DateTime hasta)
+    {
+        _sesion.Exigir(Permiso.VerFinanzas);
+        var lista = await _ventas.ObtenerPorRangoAsync(desde, hasta);
+        return lista
+            .Where(v => v.Estado == EstadoVenta.Completada)
+            .ToList();
+    }
+
     private Task<int> GuardarAsync()
-        => ventas?.GuardarAsync() ?? ventasEnEspera!.GuardarAsync();
+    {
+        if (_ventas != null)
+            return _ventas.GuardarAsync();
+
+        return _ventasEnEspera!.GuardarAsync();
+    }
 
     private static IReadOnlyList<LineaVenta> DeserializarLineas(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
-            return [];
+            return new List<LineaVenta>();
 
         try
         {
-            return JsonSerializer.Deserialize<List<LineaVenta>>(json) ?? [];
+            var lineas = JsonSerializer.Deserialize<List<LineaVenta>>(json);
+            return lineas ?? new List<LineaVenta>();
         }
         catch
         {
-            return [];
+            return new List<LineaVenta>();
         }
     }
 }

@@ -102,13 +102,16 @@ public abstract class StockLote : EntidadBase
 
     public void Aumentar(int cantidad)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cantidad);
+        if (cantidad <= 0)
+            throw new ArgumentOutOfRangeException(nameof(cantidad));
+
         Cantidad += cantidad;
     }
 
     public void Disminuir(int cantidad)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cantidad);
+        if (cantidad <= 0)
+            throw new ArgumentOutOfRangeException(nameof(cantidad));
 
         if (cantidad > Cantidad)
             throw new StockInsuficienteException($"lote {LoteId}");

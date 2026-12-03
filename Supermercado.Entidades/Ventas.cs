@@ -22,8 +22,8 @@ public class Venta : EntidadBase
     public string DocumentoAdquirente { get; set; } = DocumentoConsumidorFinal;
     public string NombreAdquirente { get; set; } = NombreConsumidorFinal;
 
-    public List<DetalleVenta> Detalles { get; set; } = [];
-    public List<Pago> Pagos { get; set; } = [];
+    public List<DetalleVenta> Detalles { get; set; } = new List<DetalleVenta>();
+    public List<Pago> Pagos { get; set; } = new List<Pago>();
 
     public long Total => Detalles.Sum(d => d.Subtotal);
     public long TotalIva => Detalles.Sum(d => d.Iva);
@@ -31,13 +31,26 @@ public class Venta : EntidadBase
     public long Cambio => Math.Max(0, TotalPagado - Total);
 
     public long EfectivoRecibido
-        => Pagos.OfType<PagoEfectivo>().Sum(p => p.Monto);
+    {
+        get
+        {
+            long totalEfectivo = 0;
+            foreach (var pago in Pagos)
+            {
+                if (pago is PagoEfectivo)
+                    totalEfectivo += pago.Monto;
+            }
+            return totalEfectivo;
+        }
+    }
 
     public long EfectivoNeto => EfectivoRecibido - Cambio;
 
     public void AgregarProducto(Producto producto, int cantidad)
     {
-        ArgumentNullException.ThrowIfNull(producto);
+        if (producto == null)
+            throw new ArgumentNullException(nameof(producto));
+
         ExigirAbierta();
         Detalles.Add(DetalleVenta.Crear(producto, cantidad));
     }
@@ -103,11 +116,13 @@ public class DetalleVenta : EntidadBase
 
     public static DetalleVenta Crear(Producto producto, int cantidad)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cantidad);
+        if (cantidad <= 0)
+            throw new ArgumentOutOfRangeException(nameof(cantidad));
 
-        var impuesto = producto.Impuesto
-            ?? throw new ValidacionException(
-                "El producto no trae su impuesto cargado.");
+        if (producto.Impuesto == null)
+            throw new ValidacionException("El producto no trae su impuesto cargado.");
+
+        var impuesto = producto.Impuesto;
         var subtotal = producto.CalcularSubtotal(cantidad);
 
         return new DetalleVenta

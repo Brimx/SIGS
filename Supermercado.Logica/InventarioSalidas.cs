@@ -13,7 +13,9 @@ public static class PlanDeSalida
         List<T> filas,
         int cantidad) where T : StockLote
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cantidad);
+        if (cantidad <= 0)
+            throw new ArgumentOutOfRangeException(nameof(cantidad));
+
         var disponible = filas.Sum(f => f.Cantidad);
 
         if (disponible < cantidad)
@@ -44,9 +46,12 @@ public abstract class EstrategiaSalida
 public class SalidaFefo : EstrategiaSalida
 {
     public override IEnumerable<T> Ordenar<T>(IEnumerable<T> stocks, DateOnly hoy)
-        => stocks
-            .Where(s => !s.Lote.EstaVencido(hoy))
+    {
+        // Descarta lotes vencidos y ordena del vencimiento más próximo al más lejano.
+        var vigentes = stocks.Where(s => !s.Lote.EstaVencido(hoy));
+        return vigentes
             .OrderBy(s => s.Lote.FechaVencimiento)
             .ThenBy(s => s.LoteId);
+    }
 }
 }
