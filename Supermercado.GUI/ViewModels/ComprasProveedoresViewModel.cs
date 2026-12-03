@@ -173,19 +173,19 @@ public partial class ComprasProveedoresViewModel : ViewModelBase
             {
                 await catalogos.EditarProveedorAsync(
                     ProveedorSeleccionado.Id,
-                    NombreProveedorInput.Trim(),
-                    NitProveedorInput.Trim(),
-                    TelefonoProveedorInput.Trim(),
-                    CorreoProveedorInput.Trim());
+                    NombreProveedorInput?.Trim() ?? string.Empty,
+                    NitProveedorInput?.Trim() ?? string.Empty,
+                    TelefonoProveedorInput?.Trim() ?? string.Empty,
+                    CorreoProveedorInput?.Trim() ?? string.Empty);
                 MensajeEstado = $"Proveedor '{NombreProveedorInput}' actualizado.";
             }
             else
             {
                 var creado = await catalogos.CrearProveedorAsync(
-                    NombreProveedorInput.Trim(),
-                    NitProveedorInput.Trim(),
-                    TelefonoProveedorInput.Trim(),
-                    CorreoProveedorInput.Trim());
+                    NombreProveedorInput?.Trim() ?? string.Empty,
+                    NitProveedorInput?.Trim() ?? string.Empty,
+                    TelefonoProveedorInput?.Trim() ?? string.Empty,
+                    CorreoProveedorInput?.Trim() ?? string.Empty);
                 MensajeEstado = $"Proveedor '{creado.Nombre}' registrado.";
             }
 

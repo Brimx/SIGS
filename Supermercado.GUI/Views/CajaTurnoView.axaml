@@ -37,10 +37,18 @@
                         <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding FechaAperturaTexto}" FontFamily="{StaticResource FontFamilyPlexCondensed}" />
                     </Grid>
 
-                    <TextBlock Text="{Binding MensajeEstado}"
-                               TextWrapping="Wrap"
-                               FontWeight="{StaticResource FontWeightMedium}"
-                               Foreground="{DynamicResource BrushTextPrimary}" />
+                    <Border Background="{DynamicResource BrushSurfaceSubtle}"
+                            BorderBrush="{DynamicResource BrushBorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusSmall}"
+                            Padding="10,8"
+                            Classes.ErrorEstado="{Binding TieneError}">
+                        <TextBlock Text="{Binding MensajeEstado}"
+                                   TextWrapping="Wrap"
+                                   FontWeight="{StaticResource FontWeightMedium}"
+                                   Foreground="{DynamicResource BrushTextPrimary}"
+                                   Classes.ErrorEstado="{Binding TieneError}" />
+                    </Border>
                 </StackPanel>
             </Border>
 

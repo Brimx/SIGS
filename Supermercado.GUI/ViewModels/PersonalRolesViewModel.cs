@@ -282,10 +282,10 @@ public partial class PersonalRolesViewModel : ViewModelBase
         {
             var nuevo = new Empleado
             {
-                Documento = DocumentoInput.Trim(),
-                Nombres = NombresInput.Trim(),
-                Apellidos = ApellidosInput.Trim(),
-                Correo = CorreoInput.Trim(),
+                Documento = DocumentoInput?.Trim() ?? string.Empty,
+                Nombres = NombresInput?.Trim() ?? string.Empty,
+                Apellidos = ApellidosInput?.Trim() ?? string.Empty,
+                Correo = CorreoInput?.Trim() ?? string.Empty,
                 SalarioBase = SalarioBaseInput,
                 CargoId = CargoFormularioSeleccionado.Id,
                 RolId = RolFormularioSeleccionado.Id,
@@ -328,12 +328,11 @@ public partial class PersonalRolesViewModel : ViewModelBase
         TieneError = false;
         try
         {
+            var usuarioCreado = NuevoUsuarioInput?.Trim() ?? string.Empty;
             await servicioEmpleados.CrearUsuarioAsync(
                 EmpleadoSeleccionado.Id,
-                NuevoUsuarioInput.Trim(),
-                ClaveTemporalInput);
-
-            var usuarioCreado = NuevoUsuarioInput.Trim();
+                usuarioCreado,
+                ClaveTemporalInput ?? string.Empty);
             NuevoUsuarioInput = string.Empty;
             ClaveTemporalInput = string.Empty;
 

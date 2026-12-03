@@ -134,7 +134,7 @@ public partial class ContabilidadDianViewModel : ViewModelBase
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
         var finanzas = _servicioFinanzas ?? servicios?.GetService<ServicioFinanzas>();
-        var repoVentas = servicios?.GetService<IVentaRepositorio>();
+        var servicioVentas = servicios?.GetService<ServicioVentas>();
         var servicioCaja = servicios?.GetService<ServicioCaja>();
 
         Cargando = true;
@@ -153,11 +153,9 @@ public partial class ContabilidadDianViewModel : ViewModelBase
                 MargenOperativo = resumen.Margen;
             }
 
-            if (repoVentas is not null)
+            if (servicioVentas is not null)
             {
-                var ventas = (await repoVentas.ObtenerPorRangoAsync(desde, hasta))
-                    .Where(v => v.Estado == EstadoVenta.Completada)
-                    .ToList();
+                var ventas = (await servicioVentas.ObtenerVentasCompletadasPorRangoAsync(desde, hasta)).ToList();
                 _ultimasVentasConsultadas = ventas;
                 ConstruirTablaTarifasIva(ventas);
             }

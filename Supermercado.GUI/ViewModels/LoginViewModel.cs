@@ -245,7 +245,7 @@ public partial class LoginViewModel : ViewModelBase
             await generador.GenerarAsync();
 
             TieneExito = true;
-            MensajeExito = "Base de datos demo sembrada con los 4 roles, catálogo, productos, clientes y turno POS.";
+            MensajeExito = "Base de datos demo sembrada con los 4 roles, catálogo, productos, lotes y turno POS.";
             SeleccionarCredencialDemo("cajero");
         }
         catch (Exception ex)

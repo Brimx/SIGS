@@ -195,8 +195,8 @@ public partial class CajaTurnoViewModel : ViewModelBase
             if (servicioAuth is not null)
             {
                 var supervisor = await servicioAuth.ValidarSupervisorAsync(
-                    UsuarioSupervisorRetiroInput.Trim(),
-                    PinSupervisorRetiroInput.Trim(),
+                    UsuarioSupervisorRetiroInput?.Trim() ?? string.Empty,
+                    PinSupervisorRetiroInput?.Trim() ?? string.Empty,
                     Permiso.AutorizarOperacionPos);
                 supervisorId = supervisor.Id;
                 nombreSupervisor = supervisor.NombreCompleto;
@@ -204,7 +204,7 @@ public partial class CajaTurnoViewModel : ViewModelBase
 
             var retiro = await servicioCaja.RegistrarRetiroAsync(
                 MontoRetiroInput,
-                MotivoRetiroInput.Trim(),
+                MotivoRetiroInput?.Trim() ?? string.Empty,
                 supervisorId,
                 CajaSeleccionadaId);
 

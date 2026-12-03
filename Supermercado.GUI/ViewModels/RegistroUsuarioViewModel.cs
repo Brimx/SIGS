@@ -239,10 +239,10 @@ public partial class RegistroUsuarioViewModel : ViewModelBase
         {
             var cliente = await clientes.CrearAsync(
                 docFinal,
-                Nombres.Trim(),
-                Apellidos.Trim(),
-                Telefono.Trim(),
-                Correo.Trim(),
+                Nombres?.Trim() ?? string.Empty,
+                Apellidos?.Trim() ?? string.Empty,
+                Telefono?.Trim() ?? string.Empty,
+                Correo?.Trim() ?? string.Empty,
                 AutorizaHabeasData);
 
             GuardadoExitoso = true;

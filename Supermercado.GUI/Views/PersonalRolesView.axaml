@@ -254,8 +254,11 @@
                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                 BorderThickness="1"
                 CornerRadius="{StaticResource RadiusSmall}"
-                Padding="12,8">
-            <TextBlock Text="{Binding MensajeEstado}" FontWeight="{StaticResource FontWeightMedium}" />
+                Padding="12,8"
+                Classes.ErrorEstado="{Binding TieneError}">
+            <TextBlock Text="{Binding MensajeEstado}"
+                       FontWeight="{StaticResource FontWeightMedium}"
+                       Classes.ErrorEstado="{Binding TieneError}" />
         </Border>
     </Grid>
 </UserControl>

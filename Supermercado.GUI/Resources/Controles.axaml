@@ -96,4 +96,11 @@
     <Style Selector="Border.Scrim">
         <Setter Property="Background" Value="{DynamicResource BrushOverlayScrim}" />
     </Style>
+    <Style Selector="Border.ErrorEstado">
+        <Setter Property="Background" Value="{DynamicResource BrushErrorSubtle}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushErrorText}" />
+    </Style>
+    <Style Selector="TextBlock.ErrorEstado">
+        <Setter Property="Foreground" Value="{DynamicResource BrushErrorText}" />
+    </Style>
 </Styles>

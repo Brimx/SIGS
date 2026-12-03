@@ -59,7 +59,7 @@ public partial class PosViewModel : ViewModelBase
     {
         var sesion = _sesion ?? servicios?.GetService<SesionActual>();
         if (sesion is null || !sesion.EstaAutenticada)
-            return true; // En pruebas unitarias sin sesión inyectada permite ejecución directa
+            return false;
 
         return sesion.Tiene(permiso);
     }
@@ -169,8 +169,8 @@ public partial class PosViewModel : ViewModelBase
                 : Permiso.AutorizarOperacionPos;
 
             var supervisor = await servicioAuth.ValidarSupervisorAsync(
-                UsuarioSupervisorInput.Trim(),
-                PinSupervisorInput.Trim(),
+                UsuarioSupervisorInput?.Trim() ?? string.Empty,
+                PinSupervisorInput?.Trim() ?? string.Empty,
                 permisoRequerido);
 
             var accion = _accionPendienteSupervisor;
@@ -252,7 +252,7 @@ public partial class PosViewModel : ViewModelBase
     private void AbrirRegistroCliente()
     {
         RegistroClienteVm.ConfigurarModo(ModoRegistroUsuario.ClientePos);
-        RegistroClienteVm.Documento = DocumentoClienteInput.Trim();
+        RegistroClienteVm.Documento = DocumentoClienteInput?.Trim() ?? string.Empty;
         ModalRegistroClienteAbierto = true;
     }
 

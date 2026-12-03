@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Supermercado.Datos;
 using Supermercado.GUI.Servicios.Impresion;
 using Supermercado.GUI.Servicios.Legal;
@@ -34,7 +35,7 @@ public partial class App : Application
         Services = coleccion.BuildServiceProvider();
         _appScope = Services.CreateScope();
 
-        // Asegura esquema y semillas básicas en SQLite o PostgreSQL antes de renderizar vistas
+        // Asegura esquema y semillas básicas en SQLite antes de renderizar vistas
         try
         {
             var inicializador = _appScope.ServiceProvider.GetRequiredService<InicializadorBaseDatos>();
@@ -42,7 +43,9 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[SIGS DB] Advertencia al inicializar BD: {ex.Message}");
+            Services.GetService<ILogger<App>>()?
+                .LogError(ex, "Error crítico al inicializar la base de datos local.");
+            System.Diagnostics.Debug.WriteLine($"[SIGS DB] Error al inicializar BD: {ex.Message}");
         }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

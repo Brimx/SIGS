@@ -140,13 +140,17 @@
             <!-- Mensaje de retroalimentación -->
             <Border IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     Background="{DynamicResource BrushSurfaceSubtle}"
+                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                    BorderThickness="1"
                     CornerRadius="{StaticResource RadiusSmall}"
-                    Padding="10,8">
+                    Padding="10,8"
+                    Classes.ErrorEstado="{Binding TieneError}">
                 <TextBlock Text="{Binding MensajeEstado}"
                            TextWrapping="Wrap"
                            FontSize="{StaticResource FontSizeBody}"
                            FontWeight="{StaticResource FontWeightMedium}"
-                           Foreground="{DynamicResource BrushTextPrimary}" />
+                           Foreground="{DynamicResource BrushTextPrimary}"
+                           Classes.ErrorEstado="{Binding TieneError}" />
             </Border>
 
             <!-- Acciones -->
