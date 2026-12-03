@@ -1,3 +1,5 @@
+using System.Text;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Supermercado.Datos;
 using Supermercado.Datos.Repositorios;
@@ -50,7 +52,7 @@ public class ServicioRespaldo(
         var nombreArchivo = $"sigs-respaldo-{ahora:yyyyMMdd-HHmmss}.db";
         var rutaDestino = Path.Combine(carpetaDestino, nombreArchivo);
 
-        File.Copy(origen, rutaDestino, overwrite: true);
+        CopiarBaseDeDatosConsistente(origen, rutaDestino);
 
         await auditoria.RegistrarAsync(
             AccionAuditoria.RespaldoBaseDatos,
@@ -60,6 +62,32 @@ public class ServicioRespaldo(
         await registros.GuardarAsync();
 
         return rutaDestino;
+    }
+
+    private static void CopiarBaseDeDatosConsistente(string origen, string destino)
+    {
+        if (!EsArchivoSqlite(origen))
+        {
+            File.Copy(origen, destino, overwrite: true);
+            return;
+        }
+
+        using var conexionOrigen = new SqliteConnection(
+            new SqliteConnectionStringBuilder { DataSource = origen, Mode = SqliteOpenMode.ReadOnly }.ToString());
+        using var conexionDestino = new SqliteConnection(
+            new SqliteConnectionStringBuilder { DataSource = destino, Mode = SqliteOpenMode.ReadWriteCreate }.ToString());
+
+        conexionOrigen.Open();
+        conexionDestino.Open();
+        conexionOrigen.BackupDatabase(conexionDestino);
+    }
+
+    private static bool EsArchivoSqlite(string ruta)
+    {
+        Span<byte> encabezado = stackalloc byte[16];
+        using var stream = File.OpenRead(ruta);
+        var leidos = stream.Read(encabezado);
+        return leidos == 16 && Encoding.ASCII.GetString(encabezado) == "SQLite format 3\0";
     }
 }
 
