@@ -5,10 +5,10 @@
 | Métrica | Valor |
 | :-- | :-- |
 | framework | xUnit 2.9 |
-| pruebas | **443** |
-| desglose | 356 `[Fact]` + 87 `[InlineData]`; 425 en la raíz y 18 en `GUI/` (29 archivos: 22 + 7) |
-| resultado | 443 correctas, 0 fallidas, 0 omitidas |
-| duración | ~5 s (última ejecución local, 2026-11-22) |
+| pruebas | **428** |
+| desglose | Suite completa en `Supermercado.Pruebas` (unitarias, GUI, PDF e integración SQLite) |
+| resultado | 428 correctas, 0 fallidas, 0 omitidas |
+| duración | ~4–9 s (última ejecución local, 2026-12-03) |
 | cobertura | reglas de negocio, servicios, GUI, PDF e integración SQLite |
 
 Este archivo es el **único lugar** donde se registra el conteo de pruebas: el resto de la documentación remite aquí. Actualícelo con la salida real de `dotnet test` y la fecha de la medición.
@@ -45,7 +45,7 @@ En CI se ejecuta en `Release` y se publica el `.trx` como artefacto.
 | `ClientesPuntosTests` | Clientes: permisos, alta y validaciones; no comprueba saldo de puntos (no existe en el modelo) |
 | `ApisPorDefectoTests` | APIs activas por defecto, interruptores de entorno y de parámetro |
 | `ClientesSqliteTests` | Persistencia de `Cliente` y su índice único |
-| `EventoOutboxSqliteTests` | Idempotencia de venta por `ClaveIdempotencia` contra SQLite |
+| `IdempotenciaSqliteTests` | Idempotencia de venta por `ClaveIdempotencia` contra SQLite |
 | `ReportesPdfTests` | Ticket, desprendible de nómina y reporte de ventas |
 | `FlujoPuntaAPuntaSqliteTests` | Venta, stock y persistencia en SQLite |
 | `DianYBalanzasTests` | Dígito de verificación de NIT DIAN, parser de balanzas GS1 (prefijo 20-29), conversión de unidades, Habeas Data (consumidor final) y switch régimen tributario |

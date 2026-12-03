@@ -10,7 +10,7 @@ Criterio: reflejar lo que el repositorio realmente hace hoy, marcar con claridad
 
 Aplicación de escritorio en C# (.NET 10) que integra el núcleo operativo de un supermercado mediano: punto de venta con turnos y retiros de caja, inventario dividido entre estante y bodega con control de lotes y vencimientos, clientes con autorización de tratamiento de datos, gestión de personal con cuatro roles (`Admin`, `Gerente`, `Cajero`, `Bodeguero`) y permisos, cálculo parametrizable de impuestos y nómina, dashboards modulares, reportes PDF, consolidado fiscal local y consumo tolerante a fallos de APIs externas. La persistencia es SQLite local. No hay emisión de Documento Equivalente, firma ni transmisión a la DIAN.
 
-La entrega actual incluye el dominio, la persistencia, la lógica de negocio y la suite de pruebas en verde: 443 casos (356 `[Fact]` y 87 `[InlineData]`, detalle en [`plan-pruebas.md`](plan-pruebas.md)); la interfaz Avalonia ya tiene módulos POS, turnos, inventario, clientes y dashboard, aunque quedan hallazgos de seguridad e integridad documentados en [`pendientes-ui.md`](pendientes-ui.md). La base de datos es SQLite en esta versión. PostgreSQL/Supabase, el patrón Outbox y el programa de puntos son objetivo futuro fuera del alcance de `main`, conservado en la rama `completo`. La concurrencia entre varias cajas se reconoce como deuda técnica.
+La entrega actual incluye el dominio, la persistencia, la lógica de negocio y la suite de pruebas en verde: 428 casos (detalle en [`plan-pruebas.md`](plan-pruebas.md)); la interfaz Avalonia ya tiene módulos POS, turnos, inventario, clientes y dashboard, aunque quedan hallazgos de seguridad e integridad documentados en [`pendientes-ui.md`](pendientes-ui.md). La base de datos es SQLite en esta versión. PostgreSQL/Supabase, el patrón Outbox y el programa de puntos son objetivo futuro fuera del alcance de `main`, conservado en la rama `completo`. La concurrencia entre varias cajas se reconoce como deuda técnica.
 
 ---
 
@@ -37,7 +37,7 @@ La entrega actual incluye el dominio, la persistencia, la lógica de negocio y l
 - Reportes PDF: ticket POS, desprendible de nómina y reporte de ventas.
 - Consumo asíncrono de APIs externas con timeout, reintentos y respaldo local.
 - Consolidado fiscal local: desglose de IVA por tarifas C/M/J, exportación CSV y PDF de ventas, cálculo del dígito de verificación del NIT y códigos de tarifa en la tirilla POS.
-- Persistencia SQLite, semilla idempotente y suite de pruebas en verde (443 casos).
+- Persistencia SQLite, semilla idempotente y suite de pruebas en verde (428 casos).
 
 ### Estado de la interfaz y los reportes
 
@@ -127,7 +127,7 @@ La operación actual no serializa lecturas concurrentes entre cajas. La mitigaci
 | DIAN | Consolidado fiscal local | — | IVA por tarifas C/M/J, exportación CSV (`Declaracion_Fiscal_DIAN_*.csv`) y PDF de ventas, DV de NIT y tirilla POS. **Sin emisión, firma ni transmisión.** |
 | Réplica | Outbox + REST | — | Objetivo futuro fuera del alcance de `main`, conservado en la rama `completo`. **No implementado.** |
 | Datos de prueba | Bogus | — | Generación de datos para demos. **No incorporado.** |
-| Pruebas | xUnit + coverlet | 2.9.3 / 10.1.0 | 443 casos (356 `[Fact]` + 87 `[InlineData]`) de reglas de negocio, GUI e integración SQLite. Suite en verde; detalle en [`plan-pruebas.md`](plan-pruebas.md). |
+| Pruebas | xUnit + coverlet | 2.9.3 / 10.1.0 | 428 casos de reglas de negocio, GUI e integración SQLite. Suite en verde; detalle en [`plan-pruebas.md`](plan-pruebas.md). |
 | CI | GitHub Actions | — | Build y test en cada push a `main`. **Implementado.** |
 | Versionamiento | Git y GitHub | — | Ramas por módulo y revisión de cambios. **Implementado.** |
 
@@ -147,7 +147,7 @@ La operación actual no serializa lecturas concurrentes entre cajas. La mitigaci
 - **Autorización:** permisos verificados en la capa de lógica; la interfaz solo oculta lo que el usuario no puede usar, pero no es la defensa.
 - **Concurrencia:** una transacción por caso de uso. La concurrencia multi-terminal queda como deuda técnica documentada, no resuelta.
 - **Integraciones:** timeout, reintentos con espera progresiva (200 ms → 2 s) y respaldo local; una falla de API no bloquea la venta.
-- **Pruebas:** cobertura de impuestos, arqueo, nómina, stock, FEFO, seguridad, parámetros, TRM, clientes, consolidado fiscal, GUI, PDF e integración SQLite; 443 casos (356 `[Fact]` y 87 `[InlineData]`), detalle en [`plan-pruebas.md`](plan-pruebas.md).
+- **Pruebas:** cobertura de impuestos, arqueo, nómina, stock, FEFO, seguridad, parámetros, TRM, clientes, consolidado fiscal, GUI, PDF e integración SQLite; 428 casos, detalle en [`plan-pruebas.md`](plan-pruebas.md).
 - **Calidad:** nombres descriptivos, métodos cortos, una responsabilidad por clase, sin lógica de negocio en la GUI y build sin advertencias.
 
 ---

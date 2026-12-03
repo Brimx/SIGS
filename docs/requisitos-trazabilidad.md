@@ -1,6 +1,6 @@
 # Requisitos y trazabilidad
 
-Fuente: propuesta del proyecto (§6 y §7). Estado a la fecha de esta entrega, alineado con el código actual de `main` y con `docs/plan-pruebas.md` (443 pruebas).
+Fuente: propuesta del proyecto (§6 y §7). Estado a la fecha de esta entrega, alineado con el código actual de `main` y con `docs/plan-pruebas.md` (428 pruebas).
 
 ## Requisitos funcionales
 
@@ -34,7 +34,7 @@ Fuente: propuesta del proyecto (§6 y §7). Estado a la fecha de esta entrega, a
 | RF-26* | Validar formato de datos de formularios en backend | **Implementado** (GUI pendiente) | `Validador` (incluye `CalcularDigitoVerificacionNit`); aplicado en empleados, proveedores y clientes |
 | RF-27* | Documento Equivalente POS DIAN (CUDE, UBL y QR) | **Retirado de `main`; conservado en rama `completo`** | No hay `IServicioDian`, `ServicioDian`, `GeneradorCudeDian`, `GeneradorUblDian`, CUDE, UBL, QR ni parámetros `dian.*`. Queda consolidado fiscal local en `ContabilidadDianViewModel`, desglose IVA C/M/J, CSV/PDF, `PlantillaTicketPos.ObtenerCodigoTarifa`, DV de NIT en `Validador.CalcularDigitoVerificacionNit`, textos legales y datos de adquirente; sin emisión, firma ni transmisión. ADR-022 es historia |
 
-\* RF-25, RF-26 y RF-27 son extensiones posteriores a la propuesta original. RF-25 y RF-27 están retirados de `main` y conservados en rama `completo`; RF-26 sigue vigente. Estado vigente del cuadro: **23 implementados, 2 parciales, 2 retirados**. Los parciales son RF-06 (verificación de correo real) y RF-23 (capa visual con LiveCharts2). El conteo de pruebas es **443**, según `docs/plan-pruebas.md`.
+\* RF-25, RF-26 y RF-27 son extensiones posteriores a la propuesta original. RF-25 y RF-27 están retirados de `main` y conservados en rama `completo`; RF-26 sigue vigente. Estado vigente del cuadro: **23 implementados, 2 parciales, 2 retirados**. Los parciales son RF-06 (verificación de correo real) y RF-23 (capa visual con LiveCharts2). El conteo de pruebas es **428**, según `docs/plan-pruebas.md`.
 
 ## Requisitos no funcionales
 
@@ -44,7 +44,7 @@ Fuente: propuesta del proyecto (§6 y §7). Estado a la fecha de esta entrega, a
 | Disponibilidad sin internet | **Parcial** | `main` solo usa SQLite (`UseSqlite` en `Supermercado.Datos/Contexto.cs`) y una terminal funciona sin red. La operación multi-terminal es objetivo futuro en rama `completo` (ADR-008, ADR-010 y ADR-027) |
 | Rendimiento < 1 s por venta | **No medido** | Sin prueba de carga; el guardado usa `RepositorioBase.GuardarAsync` (`Db.SaveChangesAsync`), sin unidad de trabajo |
 | Seguridad de credenciales | **Parcial** | BCrypt (`IHasheadorClave`), bloqueo y permisos (`SesionActual.Exigir`); quedan revisar escalada de privilegios y credenciales demo (ver [`pendientes-ui.md`](pendientes-ui.md)). No hay `PagoPuntos` en `main` |
-| Mantenibilidad | **Implementado** | Capas, repositorios concretos con dos contratos (`IUsuarioRepositorio`, `IVentaRepositorio`), 443 pruebas (`docs/plan-pruebas.md`) y documentación |
+| Mantenibilidad | **Implementado** | Capas, repositorios concretos con dos contratos (`IUsuarioRepositorio`, `IVentaRepositorio`), 428 pruebas (`docs/plan-pruebas.md`) y documentación |
 | Integridad del dinero | **Implementado** | `long` en pesos y puntos básicos enteros |
 | Portabilidad Windows/Linux | **Implementado** | .NET 10, Avalonia, rutas por `LocalApplicationData` |
 | Trazabilidad | **Implementado** | Auditoría de login, anulación, inventario, gastos, tarifas y parámetros |

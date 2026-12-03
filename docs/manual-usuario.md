@@ -231,7 +231,7 @@ Un parámetro ausente **no** tiene valor por defecto silencioso: lanza `Parametr
 - Cierre el turno antes de cambiar de cajero; no comparta usuarios.
 - Registre la merma en el momento; no la acumule para el cierre.
 - No edite la base directamente: use los servicios para conservar auditoría.
-- Use `ServicioRespaldo` (copia con `File.Copy` y deja auditoría): copie con la aplicación cerrada o use la herramienta `sqlite3` con `VACUUM INTO` como recomendación operativa de SQLite, no como una función del sistema (ver [`despliegue.md`](despliegue.md)).
+- Use `ServicioRespaldo` (usa `SqliteConnection.BackupDatabase` para copias consistentes en caliente y deja registro de auditoría) o `sqlite3` con `VACUUM INTO` si hace respaldo manual (ver [`despliegue.md`](despliegue.md)).
 - Revise los parámetros de nómina al inicio de cada año y los datos de `negocio.*` antes de imprimir tickets.
 - Trate los datos del cliente como información personal: no los exporte ni los comparta sin autorización (Ley 1581).
 - No comparta los tokens de integración (`integraciones.trm_token`, `integraciones.resend_token`).

@@ -38,7 +38,7 @@ El conteo vigente de pruebas está en [`plan-pruebas.md`](plan-pruebas.md); esta
 | Widgets | 9 | 10 |
 | Interfaces totales | — | 17: Entidades 0, Datos 2, Lógica 12, GUI 3, Pruebas 0 |
 | Interfaces de repositorio | 26 | 2 |
-| Pruebas xUnit | 352 | 443 (`plan-pruebas.md`) |
+| Pruebas xUnit | 352 | 428 (`plan-pruebas.md`) |
 | Archivo más largo | — | 807 líneas físicas (`Supermercado.Pruebas/Falsos.cs`) |
 
 ## Decisiones de diseño
