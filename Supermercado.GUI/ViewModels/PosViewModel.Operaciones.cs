@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -193,9 +193,10 @@ public partial class PosViewModel : ViewModelBase
         }
     }
 
-    private async Task EjecutarAnulacionFacturaRegistradaAsync(Empleado supervisor)
+        private async Task EjecutarAnulacionFacturaRegistradaAsync(Empleado supervisor)
     {
-        if (VentaIdParaAnularInput <= 0)
+        var ventaId = VentaIdParaAnularInput ?? 0;
+        if (ventaId <= 0)
             throw new ValidacionException("Indique un ID de venta válido para anular.");
 
         using var scope = _scopeFactory?.CreateScope();
@@ -206,11 +207,11 @@ public partial class PosViewModel : ViewModelBase
             return;
 
         await servicioVentas.AnularVentaConSupervisorAsync(
-            VentaIdParaAnularInput,
+            ventaId,
             string.IsNullOrWhiteSpace(MotivoAnulacionInput) ? "Anulación autorizada en POS" : MotivoAnulacionInput.Trim(),
             supervisor);
 
-        MensajeEstado = $"Factura #{VentaIdParaAnularInput} anulada y stock reintegrado.";
+        MensajeEstado = $"Factura #{ventaId} anulada y stock reintegrado.";
     }
 
     [RelayCommand]
@@ -269,7 +270,7 @@ public partial class PosViewModel : ViewModelBase
         ErrorModalPos = string.Empty;
         try
         {
-            var turno = await servicioCaja.AbrirTurnoAsync(CajaActivaId, EfectivoInicialApertura);
+            var turno = await servicioCaja.AbrirTurnoAsync(CajaActivaId, EfectivoInicialApertura ?? 0);
             TieneTurnoAbierto = true;
             ModalAperturaTurnoAbierto = false;
             InfoTurnoActual = $"Turno #{turno.Id} Activo · Base $ {turno.EfectivoInicial.ToString("N0", CulturaCo)}";

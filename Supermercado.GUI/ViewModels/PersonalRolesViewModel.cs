@@ -79,7 +79,7 @@ public partial class PersonalRolesViewModel : ViewModelBase
     public partial string CorreoInput { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial long SalarioBaseInput { get; set; } = 1423500;
+    public partial long? SalarioBaseInput { get; set; } = 1423500;
 
     [ObservableProperty]
     public partial Cargo? CargoFormularioSeleccionado { get; set; }
@@ -286,7 +286,7 @@ public partial class PersonalRolesViewModel : ViewModelBase
                 Nombres = NombresInput?.Trim() ?? string.Empty,
                 Apellidos = ApellidosInput?.Trim() ?? string.Empty,
                 Correo = CorreoInput?.Trim() ?? string.Empty,
-                SalarioBase = SalarioBaseInput,
+                SalarioBase = SalarioBaseInput ?? 0,
                 CargoId = CargoFormularioSeleccionado.Id,
                 RolId = RolFormularioSeleccionado.Id,
                 Activo = true

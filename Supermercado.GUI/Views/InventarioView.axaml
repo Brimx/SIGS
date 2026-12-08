@@ -169,48 +169,55 @@
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource RadiusLarge}"
-                    Width="460"
+                    Width="620"
+                    MaxHeight="520"
                     VerticalAlignment="Center"
                     HorizontalAlignment="Center"
                     Padding="24">
-                <StackPanel Spacing="14">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <LucideIcon Kind="TriangleAlert" Size="20" Foreground="{DynamicResource BrushWarningText}" />
-                        <TextBlock Text="Baja Contable de Inventario por Merma"
-                                   FontFamily="{StaticResource FontFamilyStackSans}"
-                                   FontSize="{StaticResource FontSizeTitle}"
-                                   FontWeight="{StaticResource FontWeightBold}" />
-                    </StackPanel>
-
-                    <TextBlock Text="Descuenta existencias dañadas o vencidas dejando soporte inmutable en auditoría."
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource BrushTextSecondary}" />
-
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Cantidad a dar de baja" FontWeight="{StaticResource FontWeightMedium}" />
-                        <NumericUpDown Value="{Binding CantidadMermaInput}"
-                                       Minimum="1"
-                                       FontFamily="{StaticResource FontFamilyPlexCondensed}" />
-                    </StackPanel>
-
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Motivo / Justificación Contable" FontWeight="{StaticResource FontWeightMedium}" />
-                        <TextBox Text="{Binding MotivoMermaInput}" />
-                    </StackPanel>
-
-                    <Border IsVisible="{Binding TieneErrorModal}"
-                            Background="{DynamicResource BrushErrorSubtle}"
-                            BorderBrush="{DynamicResource BrushErrorText}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource RadiusSmall}"
-                            Padding="10,8">
-                        <TextBlock Text="{Binding ErrorModal}"
-                                   Foreground="{DynamicResource BrushErrorText}"
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                    <StackPanel Grid.Row="0" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <LucideIcon Kind="TriangleAlert" Size="20" Foreground="{DynamicResource BrushWarningText}" />
+                            <TextBlock Text="Baja Contable de Inventario por Merma"
+                                       FontFamily="{StaticResource FontFamilyStackSans}"
+                                       FontSize="{StaticResource FontSizeTitle}"
+                                       FontWeight="{StaticResource FontWeightBold}" />
+                        </StackPanel>
+                        <TextBlock Text="Descuenta existencias dañadas o vencidas dejando soporte inmutable en auditoría."
                                    TextWrapping="Wrap"
-                                   FontSize="{StaticResource FontSizeCaption}" />
-                    </Border>
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                    </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="Cantidad a dar de baja" FontWeight="{StaticResource FontWeightMedium}" />
+                                    <NumericUpDown Value="{Binding CantidadMermaInput}"
+                                                   Minimum="1"
+                                                   FontFamily="{StaticResource FontFamilyPlexCondensed}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Motivo / Justificación Contable" FontWeight="{StaticResource FontWeightMedium}" />
+                                    <TextBox Text="{Binding MotivoMermaInput}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border IsVisible="{Binding TieneErrorModal}"
+                                    Background="{DynamicResource BrushErrorSubtle}"
+                                    BorderBrush="{DynamicResource BrushErrorText}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusSmall}"
+                                    Padding="10,8">
+                                <TextBlock Text="{Binding ErrorModal}"
+                                           Foreground="{DynamicResource BrushErrorText}"
+                                           TextWrapping="Wrap"
+                                           FontSize="{StaticResource FontSizeCaption}" />
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                         <Button Command="{Binding CerrarModalMermaCommand}">
                             <TextBlock Text="Cancelar" />
                         </Button>
@@ -219,170 +226,182 @@
                             <TextBlock Text="Registrar Baja Auditada" FontWeight="{StaticResource FontWeightBold}" />
                         </Button>
                     </StackPanel>
-                </StackPanel>
+                </Grid>
             </Border>
         </Border>
 
         <Border Classes="Scrim" IsVisible="{Binding ModalNuevoProductoAbierto}">
             <Border Classes="Tarjeta"
-                    MaxWidth="460" MaxHeight="520"
+                    Width="760" MaxHeight="560"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     Padding="20">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="12">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                    <StackPanel Grid.Row="0" Spacing="4">
                         <TextBlock Classes="Titulo" Text="Nuevo producto" />
                         <TextBlock Classes="Ayuda"
                                    Text="El alta queda registrada en auditoría. El producto nace sin existencias; use Entrada a bodega para recibirlo."
                                    TextWrapping="Wrap" />
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Código de barras" />
-                            <TextBox Text="{Binding NuevoCodigoBarrasInput}"
-                                     PlaceholderText="Ej. 7701234567890" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Nombre" />
-                            <TextBox Text="{Binding NuevoNombreInput}"
-                                     PlaceholderText="Ej. Arroz Diana 1 kg" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Categoría" />
-                            <ComboBox ItemsSource="{Binding Categorias}"
-                                      SelectedItem="{Binding CategoriaSeleccionada}"
-                                      PlaceholderText="Seleccione una categoría"
-                                      HorizontalAlignment="Stretch">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type productos:Categoria}">
-                                        <TextBlock Text="{Binding Nombre}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Precio de venta" />
-                            <NumericUpDown Value="{Binding NuevoPrecioInput}"
-                                           Minimum="0" Increment="1"
-                                           FormatString="N0" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="IVA" />
-                            <ComboBox ItemsSource="{Binding Impuestos}"
-                                      SelectedItem="{Binding IvaSeleccionado}"
-                                      PlaceholderText="Seleccione el IVA"
-                                      HorizontalAlignment="Stretch">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type finanzas:Impuesto}">
-                                        <TextBlock Text="{Binding Nombre}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Stock mínimo en estante" />
-                            <NumericUpDown Value="{Binding NuevoStockMinimoInput}"
-                                           Minimum="0" Increment="1" />
-                        </StackPanel>
-
-                        <Border IsVisible="{Binding TieneErrorModal}"
-                                Background="{DynamicResource BrushErrorSubtle}"
-                                BorderBrush="{DynamicResource BrushErrorText}"
-                                BorderThickness="1"
-                                CornerRadius="{StaticResource RadiusSmall}"
-                                Padding="10,8">
-                            <TextBlock Text="{Binding ErrorModal}"
-                                       Foreground="{DynamicResource BrushErrorText}"
-                                       TextWrapping="Wrap"
-                                       FontSize="{StaticResource FontSizeCaption}" />
-                        </Border>
-
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                            <Button Command="{Binding CerrarModalNuevoProductoCommand}">
-                                <TextBlock Text="Cancelar" />
-                            </Button>
-                            <Button Command="{Binding ConfirmarNuevoProductoCommand}"
-                                    IsEnabled="{Binding !Guardando}"
-                                    Classes="Primary" Theme="{DynamicResource SolidButton}">
-                                <TextBlock Text="Guardar producto" FontWeight="{StaticResource FontWeightBold}" />
-                            </Button>
-                        </StackPanel>
                     </StackPanel>
-                </ScrollViewer>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="Código de barras" />
+                                    <TextBox Text="{Binding NuevoCodigoBarrasInput}"
+                                             PlaceholderText="Ej. 7701234567890" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="Nombre" />
+                                    <TextBox Text="{Binding NuevoNombreInput}"
+                                             PlaceholderText="Ej. Arroz Diana 1 kg" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="Categoría" />
+                                    <ComboBox ItemsSource="{Binding Categorias}"
+                                              SelectedItem="{Binding CategoriaSeleccionada}"
+                                              PlaceholderText="Seleccione una categoría"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type productos:Categoria}">
+                                                <TextBlock Text="{Binding Nombre}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="IVA" />
+                                    <ComboBox ItemsSource="{Binding Impuestos}"
+                                              SelectedItem="{Binding IvaSeleccionado}"
+                                              PlaceholderText="Seleccione el IVA"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type finanzas:Impuesto}">
+                                                <TextBlock Text="{Binding Nombre}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="Precio de venta" />
+                                    <NumericUpDown Value="{Binding NuevoPrecioInput}"
+                                                   Minimum="0" Increment="1"
+                                                   FormatString="N0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="Stock mínimo en estante" />
+                                    <NumericUpDown Value="{Binding NuevoStockMinimoInput}"
+                                                   Minimum="0" Increment="1" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border IsVisible="{Binding TieneErrorModal}"
+                                    Background="{DynamicResource BrushErrorSubtle}"
+                                    BorderBrush="{DynamicResource BrushErrorText}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusSmall}"
+                                    Padding="10,8">
+                                <TextBlock Text="{Binding ErrorModal}"
+                                           Foreground="{DynamicResource BrushErrorText}"
+                                           TextWrapping="Wrap"
+                                           FontSize="{StaticResource FontSizeCaption}" />
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <Button Command="{Binding CerrarModalNuevoProductoCommand}">
+                            <TextBlock Text="Cancelar" />
+                        </Button>
+                        <Button Command="{Binding ConfirmarNuevoProductoCommand}"
+                                IsEnabled="{Binding !Guardando}"
+                                Classes="Primary" Theme="{DynamicResource SolidButton}">
+                            <TextBlock Text="Guardar producto" FontWeight="{StaticResource FontWeightBold}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
             </Border>
         </Border>
 
         <Border Classes="Scrim" IsVisible="{Binding ModalEntradaBodegaAbierto}">
             <Border Classes="Tarjeta"
-                    MaxWidth="460" MaxHeight="520"
+                    Width="760" MaxHeight="560"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     Padding="20">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="12">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                    <StackPanel Grid.Row="0" Spacing="4">
                         <TextBlock Classes="Titulo" Text="Entrada a bodega" />
                         <TextBlock Classes="Ayuda"
                                    Text="Crea o complementa un lote, aumenta el stock de bodega y deja movimiento y auditoría."
                                    TextWrapping="Wrap" />
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Producto" />
-                            <ComboBox ItemsSource="{Binding Productos}"
-                                      SelectedItem="{Binding ProductoSeleccionado}"
-                                      PlaceholderText="Seleccione un producto"
-                                      HorizontalAlignment="Stretch">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type productos:Producto}">
-                                        <TextBlock Text="{Binding Nombre}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Cantidad" />
-                            <NumericUpDown Value="{Binding CantidadEntradaInput}"
-                                           Minimum="1" Increment="1" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Número de lote" />
-                            <TextBox Text="{Binding NumeroLoteInput}"
-                                     PlaceholderText="Ej. LOTE-2026-01" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="Etiqueta" Text="Fecha de vencimiento" />
-                            <DatePicker SelectedDate="{Binding FechaVencimientoEntradaInput}" />
-                        </StackPanel>
-
-                        <Border IsVisible="{Binding TieneErrorModal}"
-                                Background="{DynamicResource BrushErrorSubtle}"
-                                BorderBrush="{DynamicResource BrushErrorText}"
-                                BorderThickness="1"
-                                CornerRadius="{StaticResource RadiusSmall}"
-                                Padding="10,8">
-                            <TextBlock Text="{Binding ErrorModal}"
-                                       Foreground="{DynamicResource BrushErrorText}"
-                                       TextWrapping="Wrap"
-                                       FontSize="{StaticResource FontSizeCaption}" />
-                        </Border>
-
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                            <Button Command="{Binding CerrarModalEntradaBodegaCommand}">
-                                <TextBlock Text="Cancelar" />
-                            </Button>
-                            <Button Command="{Binding ConfirmarEntradaBodegaCommand}"
-                                    IsEnabled="{Binding !Guardando}"
-                                    Classes="Primary" Theme="{DynamicResource SolidButton}">
-                                <TextBlock Text="Registrar entrada" FontWeight="{StaticResource FontWeightBold}" />
-                            </Button>
-                        </StackPanel>
                     </StackPanel>
-                </ScrollViewer>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="12">
+                                <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="Producto" />
+                                    <ComboBox ItemsSource="{Binding Productos}"
+                                              SelectedItem="{Binding ProductoSeleccionado}"
+                                              PlaceholderText="Seleccione un producto"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type productos:Producto}">
+                                                <TextBlock Text="{Binding Nombre}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="Cantidad" />
+                                    <NumericUpDown Value="{Binding CantidadEntradaInput}"
+                                                   Minimum="1" Increment="1" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                                    <TextBlock Classes="Etiqueta" Text="Número de lote" />
+                                    <TextBox Text="{Binding NumeroLoteInput}"
+                                             PlaceholderText="Ej. LOTE-2026-01" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="Etiqueta" Text="Fecha de vencimiento" />
+                                <DatePicker SelectedDate="{Binding FechaVencimientoEntradaInput}" />
+                            </StackPanel>
+
+                            <Border IsVisible="{Binding TieneErrorModal}"
+                                    Background="{DynamicResource BrushErrorSubtle}"
+                                    BorderBrush="{DynamicResource BrushErrorText}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusSmall}"
+                                    Padding="10,8">
+                                <TextBlock Text="{Binding ErrorModal}"
+                                           Foreground="{DynamicResource BrushErrorText}"
+                                           TextWrapping="Wrap"
+                                           FontSize="{StaticResource FontSizeCaption}" />
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <Button Command="{Binding CerrarModalEntradaBodegaCommand}">
+                            <TextBlock Text="Cancelar" />
+                        </Button>
+                        <Button Command="{Binding ConfirmarEntradaBodegaCommand}"
+                                IsEnabled="{Binding !Guardando}"
+                                Classes="Primary" Theme="{DynamicResource SolidButton}">
+                            <TextBlock Text="Registrar entrada" FontWeight="{StaticResource FontWeightBold}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
             </Border>
         </Border>
     </Panel>

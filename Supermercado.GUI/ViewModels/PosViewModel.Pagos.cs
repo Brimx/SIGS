@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -54,7 +54,8 @@ public partial class PosViewModel : ViewModelBase
     [RelayCommand]
     public void AgregarRenglonPago()
     {
-        if (EfectivoEntregadoPesos <= 0)
+        var montoEntregado = EfectivoEntregadoPesos ?? 0;
+        if (montoEntregado <= 0)
             return;
 
         var detalle = MetodoPagoSeleccionado switch
@@ -71,7 +72,7 @@ public partial class PosViewModel : ViewModelBase
         PagosAgregados.Add(new RenglonPagoItemViewModel
         {
             Metodo = MetodoPagoSeleccionado,
-            Monto = EfectivoEntregadoPesos,
+            Monto = montoEntregado,
             Detalle = detalle
         });
 
@@ -162,7 +163,7 @@ public partial class PosViewModel : ViewModelBase
                     },
                     _ => new PagoEfectivo
                     {
-                        Monto = EfectivoEntregadoPesos
+                        Monto = EfectivoEntregadoPesos ?? 0
                     }
                 };
                 listaPagos = [pagoUnico];

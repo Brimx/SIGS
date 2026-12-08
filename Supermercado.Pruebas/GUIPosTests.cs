@@ -215,6 +215,26 @@ public class PosViewModelTests
     }
 
     [Fact]
+    public async Task CambiarCantidad_InputNull_NoLanzaExcepcionYNoCambiaCantidad()
+    {
+        var vm = new PosViewModel(
+            new ServicioVentasFalso(),
+            new ServicioCajaFalso(turnoAbierto: true),
+            new ServicioProductosFalso());
+
+        await vm.InicializarEstadoCajaAsync();
+        vm.CodigoBarrasInput = "7701001";
+        await vm.EscanearOAgregarAsync();
+        vm.LineaSeleccionada = vm.Carrito[0];
+        vm.NuevaCantidadInput = null;
+
+        vm.AplicarCambioCantidadCommand.Execute(null);
+
+        Assert.Equal(1, vm.Carrito[0].Cantidad);
+        Assert.False(vm.ModalCantidadAbierto);
+    }
+
+    [Fact]
     public async Task Cobro_ReintentoDeMismaCanasta_ReutilizaClaveIdempotencia()
     {
         var ventas = new ServicioVentasFalso { FallarPrimera = true };

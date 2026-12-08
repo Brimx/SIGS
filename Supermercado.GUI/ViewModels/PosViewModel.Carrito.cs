@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -34,9 +34,10 @@ public partial class PosViewModel : ViewModelBase
     [RelayCommand]
     private void AplicarCambioCantidad()
     {
-        if (LineaSeleccionada is not null && NuevaCantidadInput > 0)
+        var nuevaCantidad = NuevaCantidadInput ?? 0;
+        if (LineaSeleccionada is not null && nuevaCantidad > 0)
         {
-            LineaSeleccionada.Cantidad = NuevaCantidadInput;
+            LineaSeleccionada.Cantidad = nuevaCantidad;
             RecalcularTotales();
             MensajeEstado = $"Cantidad actualizada: {LineaSeleccionada.Nombre} -> {LineaSeleccionada.CantidadFormateada}.";
         }

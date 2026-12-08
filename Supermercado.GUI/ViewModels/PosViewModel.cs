@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -202,7 +202,7 @@ public partial class PosViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(FaltantePesos))]
     [NotifyPropertyChangedFor(nameof(EfectivoSuficiente))]
     [NotifyPropertyChangedFor(nameof(CambioFormateado))]
-    public partial long EfectivoEntregadoPesos { get; set; }
+    public partial long? EfectivoEntregadoPesos { get; set; }
 
     [ObservableProperty]
     public partial string UltimosDigitosTarjeta { get; set; } = "1234";
@@ -233,7 +233,7 @@ public partial class PosViewModel : ViewModelBase
     public partial string MotivoAnulacionInput { get; set; } = "Corrección de cajero / Solicitud del cliente";
 
     [ObservableProperty]
-    public partial int VentaIdParaAnularInput { get; set; }
+    public partial int? VentaIdParaAnularInput { get; set; }
 
     [ObservableProperty]
     public partial bool EsAnulacionFacturaCompleta { get; set; }
@@ -256,7 +256,7 @@ public partial class PosViewModel : ViewModelBase
     public partial bool ModalCantidadAbierto { get; set; }
 
     [ObservableProperty]
-    public partial int NuevaCantidadInput { get; set; } = 1;
+    public partial int? NuevaCantidadInput { get; set; } = 1;
 
     // Estado de Modal de Búsqueda Rápida (F3)
     [ObservableProperty]
@@ -283,7 +283,7 @@ public partial class PosViewModel : ViewModelBase
     public partial bool ModalAperturaTurnoAbierto { get; set; }
 
     [ObservableProperty]
-    public partial long EfectivoInicialApertura { get; set; } = 100000;
+    public partial long? EfectivoInicialApertura { get; set; } = 100000;
 
     // Vista previa del último ticket emitido
     [ObservableProperty]
@@ -316,21 +316,21 @@ public partial class PosViewModel : ViewModelBase
 
     public long TotalAbonadoPesos => PagosAgregados.Count > 0
         ? PagosAgregados.Sum(p => p.Monto)
-        : (EsPagoEfectivo ? EfectivoEntregadoPesos : TotalPesos);
+        : (EsPagoEfectivo ? (EfectivoEntregadoPesos ?? 0) : TotalPesos);
 
     public string TotalAbonadoFormateado => $"$ {TotalAbonadoPesos.ToString("N0", CulturaCo)}";
 
     public long CambioPesos => PagosAgregados.Count > 0
         ? Math.Max(0, TotalAbonadoPesos - TotalPesos)
-        : (EsPagoEfectivo ? Math.Max(0, EfectivoEntregadoPesos - TotalPesos) : 0);
+        : (EsPagoEfectivo ? Math.Max(0, (EfectivoEntregadoPesos ?? 0) - TotalPesos) : 0);
 
     public long FaltantePesos => PagosAgregados.Count > 0
         ? Math.Max(0, TotalPesos - TotalAbonadoPesos)
-        : (EsPagoEfectivo ? Math.Max(0, TotalPesos - EfectivoEntregadoPesos) : 0);
+        : (EsPagoEfectivo ? Math.Max(0, TotalPesos - (EfectivoEntregadoPesos ?? 0)) : 0);
 
     public bool EfectivoSuficiente => PagosAgregados.Count > 0
         ? TotalAbonadoPesos >= TotalPesos
-        : (!EsPagoEfectivo || EfectivoEntregadoPesos >= TotalPesos);
+        : (!EsPagoEfectivo || (EfectivoEntregadoPesos ?? 0) >= TotalPesos);
 
     public string TotalFormateado => $"$ {TotalPesos.ToString("N0", CulturaCo)}";
     public string SubtotalBaseFormateado => $"$ {SubtotalBasePesos.ToString("N0", CulturaCo)}";

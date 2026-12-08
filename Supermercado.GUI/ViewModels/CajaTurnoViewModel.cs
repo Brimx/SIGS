@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
+using Supermercado.Entidades.Excepciones;
 using Supermercado.Entidades.Seguridad;
 using Supermercado.Entidades.Ventas;
 using Supermercado.Logica.Comunes;
@@ -39,14 +40,14 @@ public partial class CajaTurnoViewModel : ViewModelBase
     public partial int CajaSeleccionadaId { get; set; } = 1;
 
     [ObservableProperty]
-    public partial long EfectivoInicialInput { get; set; } = 100000;
+    public partial long? EfectivoInicialInput { get; set; } = 100000;
 
     [ObservableProperty]
-    public partial long EfectivoContadoInput { get; set; }
+    public partial long? EfectivoContadoInput { get; set; }
 
     // Campos de Retiro Parcial (Recogida a Caja Fuerte)
     [ObservableProperty]
-    public partial long MontoRetiroInput { get; set; } = 50000;
+    public partial long? MontoRetiroInput { get; set; } = 50000;
 
     [ObservableProperty]
     public partial string MotivoRetiroInput { get; set; } = "Traslado parcial a caja fuerte";
@@ -158,7 +159,8 @@ public partial class CajaTurnoViewModel : ViewModelBase
         TieneError = false;
         try
         {
-            var turno = await servicioCaja.AbrirTurnoAsync(CajaSeleccionadaId, EfectivoInicialInput);
+            var efectivoInicial = EfectivoInicialInput ?? 0;
+            var turno = await servicioCaja.AbrirTurnoAsync(CajaSeleccionadaId, efectivoInicial);
             TurnoAbierto = true;
             TurnoActualId = turno.Id;
             EfectivoInicialActual = turno.EfectivoInicial;
@@ -202,8 +204,12 @@ public partial class CajaTurnoViewModel : ViewModelBase
                 nombreSupervisor = supervisor.NombreCompleto;
             }
 
+            var montoRetiro = MontoRetiroInput ?? 0;
+            if (montoRetiro <= 0)
+                throw new ValidacionException("Ingrese un monto de retiro válido.");
+
             var retiro = await servicioCaja.RegistrarRetiroAsync(
-                MontoRetiroInput,
+                montoRetiro,
                 MotivoRetiroInput?.Trim() ?? string.Empty,
                 supervisorId,
                 CajaSeleccionadaId);
@@ -232,7 +238,7 @@ public partial class CajaTurnoViewModel : ViewModelBase
         try
         {
             var resultado = await servicioCaja.CerrarTurnoAsync(
-                EfectivoContadoInput,
+                EfectivoContadoInput ?? 0,
                 CajaSeleccionadaId);
             UltimoArqueo = resultado;
             TurnoAbierto = false;

@@ -83,7 +83,7 @@ public partial class InventarioViewModel : ViewModelBase
     public partial bool ModalMermaAbierto { get; set; }
 
     [ObservableProperty]
-    public partial int CantidadMermaInput { get; set; } = 1;
+    public partial int? CantidadMermaInput { get; set; } = 1;
 
     [ObservableProperty]
     public partial string MotivoMermaInput { get; set; } = "Deterioro perecedero / Fruver";
@@ -113,13 +113,13 @@ public partial class InventarioViewModel : ViewModelBase
     public partial Categoria? CategoriaSeleccionada { get; set; }
 
     [ObservableProperty]
-    public partial long NuevoPrecioInput { get; set; }
+    public partial long? NuevoPrecioInput { get; set; }
 
     [ObservableProperty]
     public partial Impuesto? IvaSeleccionado { get; set; }
 
     [ObservableProperty]
-    public partial int NuevoStockMinimoInput { get; set; }
+    public partial int? NuevoStockMinimoInput { get; set; }
 
     [ObservableProperty]
     public partial bool ModalEntradaBodegaAbierto { get; set; }
@@ -128,7 +128,7 @@ public partial class InventarioViewModel : ViewModelBase
     public partial Producto? ProductoSeleccionado { get; set; }
 
     [ObservableProperty]
-    public partial int CantidadEntradaInput { get; set; } = 1;
+    public partial int? CantidadEntradaInput { get; set; } = 1;
 
     [ObservableProperty]
     public partial string NumeroLoteInput { get; set; } = string.Empty;
@@ -321,8 +321,15 @@ public partial class InventarioViewModel : ViewModelBase
         var servicios = scope?.ServiceProvider;
         var servicioMermas = _servicioMermas
             ?? servicios?.GetService<ServicioInventario>();
-        if (servicioMermas is null || ItemSeleccionado is null || CantidadMermaInput <= 0)
+        if (servicioMermas is null || ItemSeleccionado is null)
             return;
+
+        var cantidadMerma = CantidadMermaInput ?? 0;
+        if (cantidadMerma <= 0)
+        {
+            ErrorModal = MensajeEstado = "Ingrese una cantidad de merma válida.";
+            return;
+        }
 
         try
         {
@@ -330,11 +337,11 @@ public partial class InventarioViewModel : ViewModelBase
                 ItemSeleccionado.ProductoId,
                 ItemSeleccionado.LoteId,
                 UbicacionStock.Estante,
-                CantidadMermaInput,
+                cantidadMerma,
                 MotivoMermaInput);
 
             ModalMermaAbierto = false;
-            MensajeEstado = $"Merma registrada y auditada para {ItemSeleccionado.NombreProducto} (-{CantidadMermaInput}).";
+            MensajeEstado = $"Merma registrada y auditada para {ItemSeleccionado.NombreProducto} (-{cantidadMerma}).";
             await ActualizarListadoAsync();
         }
         catch (Exception ex)
@@ -400,9 +407,9 @@ public partial class InventarioViewModel : ViewModelBase
                 NuevoCodigoBarrasInput,
                 NuevoNombreInput,
                 CategoriaSeleccionada?.Id ?? 0,
-                NuevoPrecioInput,
+                NuevoPrecioInput ?? 0,
                 IvaSeleccionado?.Id ?? 0,
-                NuevoStockMinimoInput);
+                NuevoStockMinimoInput ?? 0);
 
             ModalNuevoProductoAbierto = false;
             MensajeEstado = $"Producto {creado.Nombre} creado y auditado.";
@@ -466,13 +473,20 @@ public partial class InventarioViewModel : ViewModelBase
             return;
         }
 
+        var cantidadEntrada = CantidadEntradaInput ?? 0;
+        if (cantidadEntrada <= 0)
+        {
+            ErrorModal = MensajeEstado = "Ingrese una cantidad de entrada válida.";
+            return;
+        }
+
         ErrorModal = string.Empty;
         using var scope = _scopeFactory?.CreateScope();
         var servicios = scope?.ServiceProvider;
         var catalogos = _servicioProductos ?? servicios?.GetService<ServicioProductos>();
         if (catalogos is null)
         {
-            ErrorModal = MensajeEstado = "El catálogo de productos no está disponible.";
+            ErrorModal = MensajeEstado = "El catǭlogo de productos no estǭ disponible.";
             return;
         }
 
@@ -486,11 +500,11 @@ public partial class InventarioViewModel : ViewModelBase
                 ProductoSeleccionado.Id,
                 NumeroLoteInput,
                 vencimiento,
-                CantidadEntradaInput,
+                cantidadEntrada,
                 costoUnitario: 0);
 
             ModalEntradaBodegaAbierto = false;
-            MensajeEstado = $"Entrada registrada: {CantidadEntradaInput} und del lote {NumeroLoteInput.Trim()} de {ProductoSeleccionado.Nombre}.";
+            MensajeEstado = $"Entrada registrada: {cantidadEntrada} und del lote {NumeroLoteInput.Trim()} de {ProductoSeleccionado.Nombre}.";
             await ActualizarListadoAsync();
         }
         catch (Exception ex)

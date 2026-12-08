@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -67,7 +67,7 @@ public partial class ContabilidadDianViewModel : ViewModelBase
     public ObservableCollection<ArqueoFiscalItemViewModel> HistorialArqueos { get; } = [];
 
     [ObservableProperty]
-    public partial int DiasRangoConsulta { get; set; } = 30;
+    public partial int? DiasRangoConsulta { get; set; } = 30;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IngresosTotalesFormateado))]
@@ -89,7 +89,7 @@ public partial class ContabilidadDianViewModel : ViewModelBase
     public partial string DescripcionGastoInput { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial long MontoGastoInput { get; set; } = 50000;
+    public partial long? MontoGastoInput { get; set; } = 50000;
 
     [ObservableProperty]
     public partial string UltimaRutaExportada { get; set; } = string.Empty;
@@ -141,8 +141,9 @@ public partial class ContabilidadDianViewModel : ViewModelBase
         TieneError = false;
         try
         {
+            var dias = Math.Max(1, DiasRangoConsulta ?? 30);
             var hasta = DateTime.UtcNow.AddDays(1);
-            var desde = DateTime.UtcNow.AddDays(-Math.Max(1, DiasRangoConsulta));
+            var desde = DateTime.UtcNow.AddDays(-dias);
 
             if (finanzas is not null)
             {
@@ -170,7 +171,7 @@ public partial class ContabilidadDianViewModel : ViewModelBase
                 }
             }
 
-            MensajeEstado = $"Consolidado fiscal calculado para los últimos {DiasRangoConsulta} días ({_ultimasVentasConsultadas.Count} facturas POS).";
+            MensajeEstado = $"Consolidado fiscal calculado para los últimos {dias} días ({_ultimasVentasConsultadas.Count} facturas POS).";;
         }
         catch (Exception ex)
         {
@@ -215,7 +216,8 @@ public partial class ContabilidadDianViewModel : ViewModelBase
     [RelayCommand]
     public async Task RegistrarGastoOperativoAsync()
     {
-        if (string.IsNullOrWhiteSpace(DescripcionGastoInput) || MontoGastoInput <= 0)
+        var montoGasto = MontoGastoInput ?? 0;
+        if (string.IsNullOrWhiteSpace(DescripcionGastoInput) || montoGasto <= 0)
         {
             TieneError = true;
             MensajeEstado = "Ingrese una descripción y un monto mayor a cero para registrar el gasto.";
@@ -231,10 +233,10 @@ public partial class ContabilidadDianViewModel : ViewModelBase
         TieneError = false;
         try
         {
-            await finanzas.RegistrarGastoAsync(DescripcionGastoInput.Trim(), MontoGastoInput);
+            await finanzas.RegistrarGastoAsync(DescripcionGastoInput.Trim(), montoGasto);
             DescripcionGastoInput = string.Empty;
             await ActualizarConsolidadoFiscalAsync();
-            MensajeEstado = $"Gasto operativo por $ {MontoGastoInput.ToString("N0", CulturaCo)} registrado y descontado del margen.";
+            MensajeEstado = $"Gasto operativo por $ {montoGasto.ToString("N0", CulturaCo)} registrado y descontado del margen.";
         }
         catch (Exception ex)
         {
@@ -295,8 +297,9 @@ public partial class ContabilidadDianViewModel : ViewModelBase
         TieneError = false;
         try
         {
+            var dias = Math.Max(1, DiasRangoConsulta ?? 30);
             var hasta = DateTime.UtcNow;
-            var desde = DateTime.UtcNow.AddDays(-Math.Max(1, DiasRangoConsulta));
+            var desde = DateTime.UtcNow.AddDays(-dias);
             var bytesPdf = await servicioReportes.GenerarReporteVentasAsync(desde, hasta, _ultimasVentasConsultadas);
 
             var carpeta = Path.Combine(
