@@ -167,3 +167,157 @@ git worktree add ..\sigs-codex -b agente/codex-postgres
 ### Bitácora: codex
 
 *(sin entradas todavía; asignado al Frente C en la rama `agente/codex-postgres`)*
+
+## 7. Guion de sustentación
+
+> Verificado contra el código de `main` el 2026-12-08. Las rutas son relativas a la raíz del repositorio; los números son líneas actuales al redactar esta sección. En la arquitectura académica de tres capas, el dominio (`Entidades`) acompaña a la capa de lógica/negocio y la persistencia es `Datos`; técnicamente la solución separa esos elementos en cuatro proyectos, más el proyecto de pruebas.
+
+### 7.1 Fichas para explicar
+
+#### SRP (responsabilidad única)
+1. **Qué es:** una clase debería tener una razón principal para cambiar.
+2. **Dónde:** `ServicioVentas` en `Supermercado.Logica/Ventas.cs:18` y `Venta` en `Supermercado.Entidades/Ventas.cs:8`.
+3. **Flujo:** al cobrar, `ServicioVentas.RegistrarVentaAsync` verifica permiso/turno, resuelve productos y cliente, crea y cierra la venta, descuenta inventario y guarda (`Ventas.cs:55-127`). `Venta` concentra reglas propias del estado y del total (`Entidades/Ventas.cs:43-101`).
+4. **Conexiones:** GUI `PosViewModel` → `ServicioVentas` → entidades `Venta`, `Producto`, `Pago` → repositorio/Datos e `ServicioInventario`.
+5. **Claridad:** **aceptable**. `Venta` tiene foco de agregado, pero `ServicioVentas` coordina muchos colaboradores y operaciones; para explicar SRP conviene distinguir coordinación de caso de uso de las reglas de la entidad.
+
+#### OCP (abierto a extensión, cerrado a modificación)
+1. **Qué es:** poder agregar comportamiento nuevo extendiendo el diseño y evitando editar lo estable.
+2. **Dónde:** métodos abstractos/virtuales en `Producto` (`Supermercado.Entidades/Productos.cs:6-25`), `Pago` (`Supermercado.Entidades/Ventas.cs:155-167`) e `Impuesto` (`Supermercado.Entidades/Finanzas.cs:76-87`); implementaciones debajo de esas bases.
+3. **Flujo:** en una venta, `DetalleVenta.Crear` llama a `producto.CalcularSubtotal(...)` e `impuesto.Calcular(...)` (`Entidades/Ventas.cs:120-137`); `Venta.AgregarPago` invoca `pago.Validar()` (`Entidades/Ventas.cs:57-62`). Esos puntos aceptan distintos subtipos.
+4. **Conexiones:** Entidades define los contratos; Lógica los usa; Datos configura los tipos derivados; la GUI construye y muestra algunos tipos concretos.
+5. **Claridad:** **aceptable, con límites demostrables**. El cálculo es extensible por herencia, pero la creación desde la aplicación y el modelo EF contienen listas/tipos concretos; el OCP no es completo de extremo a extremo.
+
+#### LSP (sustitución de Liskov)
+1. **Qué es:** cualquier subtipo debe poder ocupar el lugar de su base y respetar lo que el cliente espera.
+2. **Dónde:** `ProductoPesado` y `ProductoUnitario` (`Supermercado.Entidades/Productos.cs:53-70`); `PagoEfectivo`, `PagoTarjeta`, `PagoTransferencia` (`Supermercado.Entidades/Ventas.cs:169-205`); `Iva` y `Retencion` (`Supermercado.Entidades/Finanzas.cs:89-115`).
+3. **Flujo:** `DetalleVenta.Crear(Producto, cantidad)` no necesita conocer el producto concreto para obtener subtotal; `Venta` guarda `Pago` y delega la validación polimórficamente.
+4. **Conexiones:** consumidor de dominio `Venta`/`DetalleVenta` → abstracciones `Producto`, `Pago`, `Impuesto` → subclases.
+5. **Claridad:** **aceptable**. El cálculo de subtotal y `Validar` muestran sustitución. Hay ramas `is ProductoPesado` en logística/GUI (`Logica/Ventas.cs:223`, `GUI/ViewModels/PosViewModel.cs:439`) y comprobaciones concretas en reportes, así que agregar subtipos aún puede exigir cambios.
+
+#### GRASP: Experto en Información
+1. **Qué es:** asignar una operación a quien ya tiene los datos necesarios para hacerla.
+2. **Dónde:** `Venta.Total`, `TotalPagado`, `Cambio` (`Supermercado.Entidades/Ventas.cs:27-32`) y `DetalleVenta.Crear` (`:120-138`); `TurnoCaja.CalcularEfectivoEsperado` en `Supermercado.Entidades/Caja.cs`.
+3. **Flujo:** al cerrar una venta, la propia `Venta` suma detalles y pagos, calcula el faltante/cambio y valida invariantes; el servicio no duplica esos cálculos.
+4. **Conexiones:** entidades de dominio calculan usando sus detalles/pagos; servicios de Lógica coordinan con repositorios y otras entidades.
+5. **Claridad:** **fuerte** para `Venta` y `DetalleVenta`: los datos y la regla están juntos. Es un buen ejemplo oral de bajo acoplamiento accidental.
+
+#### GRASP: Polimorfismo
+1. **Qué es:** llamar la misma operación sobre una base y obtener la respuesta del subtipo real.
+2. **Dónde:** `Producto.CalcularSubtotal`, `Pago.Validar`, `Impuesto.Calcular` en las rutas de Entidades ya citadas.
+3. **Flujo:** `DetalleVenta.Crear` calcula sin preguntar si el producto es unitario o pesado; el despacho ejecuta la implementación concreta.
+4. **Conexiones:** `ServicioVentas` → `Venta`/`DetalleVenta` → bases abstractas y tipos concretos en Entidades.
+5. **Claridad:** **fuerte** para los cálculos de producto e impuesto; **aceptable** para los medios de pago porque la GUI elige explícitamente la clase concreta.
+
+#### Cohesión alta / baja
+1. **Qué es:** cohesión alta significa que los miembros de una clase trabajan para el mismo propósito; baja indica tareas poco relacionadas reunidas.
+2. **Dónde:** alta: `Venta` en `Supermercado.Entidades/Ventas.cs:8-102`. Baja: `ServicioProductos` en `Supermercado.Logica/Productos.cs:14-475` combina catálogo, impuestos, categorías, proveedores, consultas externas y lotes.
+3. **Flujo:** registrar un producto usa validación, búsqueda de duplicado, auditoría y persistencia dentro del servicio; sus métodos de mantenimiento cercanos también crean/actualizan categorías, proveedores y lotes.
+4. **Conexiones:** `Venta` usa datos del agregado; `ServicioProductos` conecta entidades, varios repositorios, servicio de inventario, auditoría y consulta de códigos externos.
+5. **Claridad:** **fuerte** como comparación. La responsabilidad conjunta de `Venta` está clara; `ServicioProductos` es un candidato visible para separar por casos de uso/módulos.
+
+#### Acoplamiento alto / bajo
+1. **Qué es:** acoplamiento bajo significa depender de contratos estables; alto significa depender de detalles concretos que hacen costoso cambiar.
+2. **Dónde:** bajo: dashboard contra `IWidget` en `Supermercado.Logica/Dashboard.cs:349-361`, colección inyectada en `ServicioDashboard` (`:14`). Alto: `ServicioVentas` depende de repositorios concretos salvo `IVentaRepositorio` (`Supermercado.Logica/Ventas.cs:20-28`); `App.axaml.cs` importa y usa `InicializadorBaseDatos` de Datos (`Supermercado.GUI/App.axaml.cs:7,14-...`).
+3. **Flujo:** al mostrar dashboard, el servicio recorre `IWidget` sin conocer la clase concreta. En el arranque, en cambio, GUI busca la clase concreta del inicializador de base de datos.
+4. **Conexiones:** Dashboard Lógica → contrato `IWidget` → widgets concretos; arranque GUI → tipo de Datos expuesto transitivamente por referencia de proyecto.
+5. **Claridad:** **aceptable**. Hay límites bien desacoplados en integraciones y widgets, pero varios servicios dependen de repositorios concretos y el arranque enlaza GUI con Datos.
+
+#### Capas
+1. **Qué es:** separar presentación, reglas/casos de uso y persistencia para que cada parte tenga un trabajo definido.
+2. **Dónde:** GUI `Supermercado.GUI/ViewModels/PosViewModel.Pagos.cs:114-180`; caso de uso `Supermercado.Logica/Ventas.cs:55-127`; dominio `Supermercado.Entidades/Ventas.cs`; persistencia `Supermercado.Datos/Ventas.cs:8-23` y `Contexto.cs:19-65`.
+3. **Flujo:** la GUI arma `SolicitudVenta`, Lógica controla permiso y venta, Entidades calcula/valida y Datos consulta/guarda en SQLite.
+4. **Conexiones:** GUI → Lógica → Datos; Entidades es compartida por esas capas. `Composicion.cs:24-33` compone servicios y `Contexto.cs:184-196` registra persistencia.
+5. **Claridad:** **aceptable**. Las responsabilidades son identificables, pero físicamente son cuatro proyectos si se cuenta Entidades; además `App.axaml.cs` usa directamente el inicializador de Datos. Para la respuesta del curso, explicar la correspondencia conceptual a tres capas sin afirmar que el repositorio tiene exactamente tres proyectos.
+
+#### Interface vs clase abstracta
+1. **Qué es:** una interfaz declara un contrato que distintas clases pueden cumplir; una abstracta comparte estado o implementación y puede dejar operaciones incompletas.
+2. **Dónde:** interfaces `IWidget` (`Supermercado.Logica/Dashboard.cs:349-361`) e `IVentaRepositorio` (`Supermercado.Datos/Ventas.cs:8-23`); abstractas `Producto` (`Supermercado.Entidades/Productos.cs:6-25`), `Pago` (`Supermercado.Entidades/Ventas.cs:155-167`) e `Impuesto` (`Supermercado.Entidades/Finanzas.cs:76-87`).
+3. **Flujo:** Dashboard recibe una lista de widgets de contrato común; `Venta` tiene una lista `Pago`, con datos y validación compartidos que cada medio especializa.
+4. **Conexiones:** interfaz sirve de límite entre consumidor e implementación; clase abstracta organiza una familia de entidades del dominio que comparten campos/reglas.
+5. **Claridad:** **fuerte**. `IWidget` vs `WidgetBase` (`Supermercado.Logica/DashboardWidgets.cs:16-41`) y `Pago` ofrecen contraste práctico; señalar que interface también puede incluir implementaciones por defecto, aunque aquí se usa como contrato.
+
+#### Validaciones
+1. **Qué es:** comprobar entradas e invariantes antes de aceptarlas o guardarlas.
+2. **Dónde:** `Validador` en `Supermercado.Logica/Comun.cs:10-169`; `ServicioProductos.Validar` en `Supermercado.Logica/Productos.cs` (buscar `private static void Validar`); `Venta.Cerrar` y `Pago.Validar` en `Supermercado.Entidades/Ventas.cs:57-78, 155-205`.
+3. **Flujo:** el POS convierte los campos a una solicitud; Lógica valida producto/código y negocio; Entidades valida cantidad, pago suficiente y cambio; si una regla falla se genera excepción antes de persistir.
+4. **Conexiones:** UI puede dar aviso temprano, pero la validación obligatoria está en Lógica/Entidades; Datos aplica restricciones del almacenamiento.
+5. **Claridad:** **aceptable**. Las reglas de backend están visibles y evitan depender solo de la pantalla; algunas validaciones de formulario siguen incompletas según backlog P2.
+
+#### Excepciones: catálogo, lanzamientos y traducción
+1. **Qué es:** una excepción comunica que una operación no pudo continuar por una regla o fallo; el traductor decide qué mensaje mostrar.
+2. **Dónde:** catálogo completo en `Supermercado.Entidades/Excepciones.cs:1-34`; traducción en `Supermercado.Logica/Comun.cs:173-205`; cobro y captura en `Supermercado.GUI/ViewModels/PosViewModel.Pagos.cs:179-215`; login en `GUI/ViewModels/LoginViewModel.cs:163-168`.
+3. **Flujo:** si falta turno, Lógica lanza `TurnoInvalidoException` (`Logica/Ventas.cs:74`); si pago no alcanza, dominio lanza `VentaInvalidaException` (`Entidades/Ventas.cs:70-75`); la GUI captura y envía al traductor. El traductor devuelve el mensaje de las excepciones de dominio conocidas; para otras registra el detalle y muestra un texto genérico.
+4. **Conexiones:** Entidades define excepciones; Lógica las lanza; ViewModels de GUI las capturan y presentan. `TraductorExcepciones` se registra en `Composicion.cs:83-85`.
+5. **Claridad:** **fuerte** para venta/login porque el recorrido es verificable; **débil** como catálogo total: `GeminiNoDisponibleException` existe/lanza fuera de `Excepciones.cs` y no está incluida en el `switch` traductor, por lo que termina como error genérico. También existen `InvalidOperationException`, `ArgumentException`, `HttpRequestException` y otras estándar en código.
+
+**Excepciones propias en `Excepciones.cs`, con un punto representativo de lanzamiento y salida al usuario:**
+
+| Tipo | Lanzamiento representativo | Traducción / presentación |
+| :-- | :-- | :-- |
+| `AccesoDenegadoException` | `SesionActual.Exigir`, `Supermercado.Logica/Seguridad.cs:428-439` | Incluida; GUI en `LoginViewModel` / ViewModels que llaman `Traducir`. |
+| `CredencialesInvalidasException` | autenticación y supervisor, `Logica/Seguridad.cs:36,73-89,119` | Incluida; `GUI/ViewModels/LoginViewModel.cs:163-168`. |
+| `CuentaBloqueadaException` | autenticación, `Logica/Seguridad.cs:128` | Incluida; traducción común y mensaje del login. |
+| `DebeCambiarClaveException` | `SesionActual.Exigir`, `Logica/Seguridad.cs:437` | Incluida; traducción común en ViewModels. |
+| `ParametroFaltanteException` | `ServicioParametros`, `Logica/Seguridad.cs:351` | Incluida; ViewModels traducen al usuario. |
+| `ServicioNoConfiguradoException` | `ClientesExternos.cs:77,87` | Incluida; ViewModels traducen al usuario. |
+| `SesionNoIniciadaException` | propiedades/guardas de sesión, `Logica/Seguridad.cs:178,415` | Incluida; ViewModels traducen al usuario. |
+| `StockInsuficienteException` | salida de inventario, `Logica/InventarioSalidas.cs:22` | Incluida; `InventarioViewModel` traduce, p. ej. `:237,349`. |
+| `TurnoInvalidoException` | registrar venta/caja, `Logica/Ventas.cs:74`, `Logica/Caja.cs:38,57,96` | Incluida; POS/caja la traduce en sus ViewModels. |
+| `ValidacionException` | `Validador` y servicios; p. ej. `Logica/Productos.cs:63-82` | Incluida; POS/inventario/etc. muestran el mensaje traducido. |
+| `VentaInvalidaException` | reglas `Venta.Cerrar/Anular`, `Entidades/Ventas.cs:70-86` y servicio `Logica/Ventas.cs:164-220` | Incluida; `PosViewModel.Pagos.cs:212-215`. |
+
+**Límite del catálogo:** el código no tiene tipos propios `GeminiNoDisponibleException` dentro de `Excepciones.cs` (se lanza en `Supermercado.Logica/TelegramClientes.cs:73,77,209,292`). El traductor solo preserva las once clases de la tabla; excepciones no listadas se registran y reciben el mensaje genérico. La GUI no siempre usa traductor: `RegistroUsuarioViewModel.cs:182` cae a `ex.Message` si no se resuelve.
+
+### 7.2 Prueba OCP: añadir subtipos
+
+| Familia | Archivos que habría que tocar | ¿Se modifica código existente? / evaluación |
+| :-- | :-- | :-- |
+| Nuevo `Producto` | `Supermercado.Entidades/Productos.cs` (subtipo); `Supermercado.Datos/Contexto.cs:92-93` (alta explícita del tipo EF); `Supermercado.Logica/Productos.cs:30-90` (la fábrica `CrearProductoAsync` hoy siempre crea `ProductoUnitario`); `Supermercado.GUI/ViewModels/PosViewModel.cs:439-441`, `Carrito.cs:135`, `ServiciosGui.cs:344` y reportes si necesita unidades/presentación particular. | **Sí.** Base y despacho del subtotal son extensibles, pero registro EF y creación/UI tienen listas o comprobaciones concretas. Hay que extender archivos existentes; no cumple la consigna estricta de “sin modificar clases existentes”. |
+| Nuevo `Pago` | `Supermercado.Entidades/Ventas.cs` (subtipo); `Supermercado.Datos/Contexto.cs:95-97`; `Supermercado.GUI/ViewModels/PosViewModel.Pagos.cs:148-166` y `PosViewModel.cs:70-93` (construcción por `switch`); posiblemente `PosViewModel.cs:187-189,312-314` y `Views/PosView.axaml` para campos/selector. | **Sí.** `Venta.AgregarPago` delega en `Validar`, pero la GUI y el descubrimiento explícito EF deben editarse. Es el ejemplo más débil de OCP integral. |
+| Nuevo `Impuesto` | `Supermercado.Entidades/Finanzas.cs` (subtipo); `Supermercado.Datos/Contexto.cs:99-100`; `Supermercado.Datos/Semillas.cs:55-57` solo si debe quedar disponible por defecto. Revisar cálculo agregado/UI si la nueva tarifa no es IVA estándar (`PosViewModel.cs:501-505`, `ServiciosGui.cs:290`). | **Sí en el modelo EF** por alta explícita del subtipo; **no necesariamente en `DetalleVenta`/ServicioFinanzas** si implementa `Calcular`. Lógica de tarifas presenta acoplamiento a rangos DIAN y puede necesitar cambio. |
+
+Conclusión que se puede decir en el parcial: “La jerarquía abstracta permite añadir una clase derivada y aprovechar llamadas polimórficas; para que la aplicación real la descubra, persista y la cree desde la UI hay que tocar registros y fábricas concretas. Entonces OCP se cumple parcialmente en dominio, no como garantía de no modificar ninguna clase del sistema”.
+
+### 7.3 Clases con responsabilidades concentradas en exceso
+
+- `ServicioProductos` (`Supermercado.Logica/Productos.cs:14`): catálogo, alta/edición, impuestos, categorías, proveedores, lotes, consulta externa, auditoría e inventario. **Caso más claro de baja cohesión**.
+- `ServicioVentas` (`Supermercado.Logica/Ventas.cs:18`): registrar/anular/suspender/recuperar, datos de cliente, resolución de códigos de balanza, permisos, auditoría y coordinación de inventario. Parte es coordinación esperada del caso de uso, pero es el servicio con mayor abanico de flujos.
+- `PosViewModel` y archivos parciales (`Supermercado.GUI/ViewModels/PosViewModel*.cs`): estado del carrito, escaneo, cobro/pagos, comandos, caja, impresión/exportación y presentación de error. Los parciales dividen físicamente el archivo, pero conservan una sola clase/responsabilidad amplia.
+- `App` (`Supermercado.GUI/App.axaml.cs:20-...`): inicializa Avalonia, compone DI, crea scope, migra/siembra, ejecuta demo, inicia worker, aplica tema y gestiona cierre. Es infraestructura de arranque con varias tareas.
+
+### 7.4 Contradicciones entre documentación y código
+
+- El contexto (`00`, §3) y README describen cuatro proyectos/capas técnicas; la petición académica habla de tres capas. Son niveles de agrupación distintos: explicar Entidades como dominio dentro del esquema didáctico de tres capas.
+- `00`, §3 y README afirman que GUI no referencia/usa Datos. El `.csproj` de GUI no contiene referencia **directa**, pero `App.axaml.cs` importa `Supermercado.Datos` y resuelve `InicializadorBaseDatos` (tipo llegado transitivamente a través de Lógica). Hay dependencia en código y acoplamiento aunque no referencia directa declarada.
+- README muestra “contratos en Entidades” en el diagrama (§ Arquitectura), pero `IVentaRepositorio` está declarado en `Supermercado.Datos/Ventas.cs:8` e `IUsuarioRepositorio` en `Supermercado.Datos/Seguridad.cs:10`; el dibujo de ubicación de contratos no coincide con el código. En cambio, `00`, §3 sí dice que Datos conserva esas dos interfaces, lo cual coincide.
+- `00`, §8 dice “Prohibido `catch (Exception)` que silencie bugs propios”. Hay capturas amplias con texto genérico, por ejemplo `GUI/App.axaml.cs:44,60`, `GUI/ViewModels/PosViewModel.Pagos.cs:202,212`, y `GUI/ViewModels/MainViewModel.cs:45`; algunas registran o traducen, pero algunas solo escriben en Debug. No es cierto que todo error tenga catálogo específico.
+- `00`, §8 enumera el catálogo como si cubriera errores de negocio. El código tiene `GeminiNoDisponibleException` fuera de `Entidades/Excepciones.cs` y no lo traduce expresamente; cae en mensaje genérico. Hay además usos de excepciones estándar que tampoco son clases de dominio.
+- `00`, §2 y §3 dice “solo los servicios llaman `GuardarAsync` una vez al final” para el caso de uso. Se observan métodos que persisten en servicios individuales/repositorios; revisar el alcance de esa regla. Para registrar venta sí hay una llamada final (`Logica/Ventas.cs`, método `GuardarAsync` y `Datos/Contexto.cs:240`), pero no se debe presentar como universal sin matices.
+- `00`, §4 dice que la GUI resuelve scopes por operación y que `App.axaml.cs` registra ViewModels; esto describe principalmente configuración/ciclo de vida, pero ciertos servicios se resuelven desde cada ViewModel de manera heterogénea y `MainViewModel` también maneja fallos. Presentarlo como regla objetivo, no como uniformidad demostrada en todos los flujos.
+
+### 7.5 Glosario técnico fuera del temario
+
+- **Entity Framework Core (EF Core):** biblioteca que permite consultar y guardar objetos C# usando una base de datos. SIGS la usa en `Datos` para mapear entidades a SQLite.
+- **Migración:** archivo/paso versionado que cambia la estructura de la base de datos entre versiones. La inicialización actual crea el esquema desde el modelo; no equivale a una historia incremental completa.
+- **TPH:** estrategia de herencia que guarda la clase base y sus subclases en una sola tabla con una columna que distingue el tipo. Evita separar cada subtipo en una tabla, aunque agrega columnas específicas de cada uno.
+- **Inyección de dependencias (DI):** técnica para entregar a una clase sus colaboradores desde afuera. La composición registra servicios y luego los constructores reciben repositorios, reloj y contratos.
+- **async/await:** sintaxis C# para esperar operaciones que tardan, como acceso a base de datos, sin bloquear el hilo mientras esperan. No significa que el trabajo siempre ocurra en otro hilo.
+- **TimeProvider:** contrato de .NET para obtener la hora y temporizadores desde una fuente sustituible. En SIGS facilita usar un reloj fijo en pruebas y evita depender directamente del reloj real.
+- **[Flags]:** atributo para que valores de un enum representen bits combinables con OR. SIGS lo usa en permisos; cada permiso se puede combinar en un rol.
+- **sealed:** modificador que impide heredar de una clase. Se aplica a tipos hoja como `PagoTarjeta` para indicar que esa especialización termina ahí.
+- **MVVM:** patrón de interfaz que separa la vista, el estado/comandos del ViewModel y los datos/modelo. Avalonia enlaza propiedades y comandos sin poner toda la lógica dentro de la vista.
+- **Avalonia:** framework multiplataforma de interfaz de escritorio para .NET, similar en propósito a Windows Forms/WPF. SIGS dibuja sus ventanas con archivos AXAML y las ejecuta en .NET 10.
+- **BCrypt:** algoritmo para guardar contraseñas como hashes deliberadamente lentos y con salt. Permite verificar una clave sin guardar la clave original.
+- **BackgroundService:** clase base de .NET para ejecutar una tarea de larga duración alojada por la aplicación. SIGS la usa para escuchar actualizaciones de Telegram mientras la aplicación está abierta.
+- **Telegram/Gemini:** Telegram ofrece el bot y sus mensajes; Gemini es el servicio de IA al que se envía texto para respuestas y herramientas limitadas. En SIGS son una integración externa opcional, separada de la venta local.
+- **xUnit:** framework de pruebas automatizadas para .NET. Permite ejecutar métodos que verifican reglas; SIGS lo usa con pruebas de dominio, servicios y persistencia.
+
+### Bitácora: codex
+
+**2026-12-08**
+- Se contrastaron los documentos globales contra el código para preparar la sustentación de Programación de Computadores III; se añadió la sección 7 con fichas, rutas/líneas, flujos, límites de OCP, catálogo de excepciones, clases con responsabilidades amplias, contradicciones y glosario.
+- Solo se modificó `docs/01-PENDIENTES-Y-BITACORA.md`; no se editaron archivos `.cs` ni `.axaml`.
+- Commit: `docs: agregar guion de sustentación SIGS`.
+- Verificación: revisión de código y referencias con búsquedas de solo lectura; no se ejecutaron pruebas porque el encargo es documental y de solo lectura sobre el código.
+- Siguiente paso: revisar este guion durante la sustentación y corregir las líneas si el código cambia.
