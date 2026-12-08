@@ -11,14 +11,10 @@
             "id": "d6980b1229716679",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "pendientes-ui.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "pendientes-ui"
+              "title": "Nueva pestaña"
             }
           }
         ]
@@ -190,16 +186,34 @@
   },
   "active": "d6980b1229716679",
   "lastOpenFiles": [
+    "Sin confirmar 480788.crdownload",
+    "Sin confirmar 222739.crdownload",
+    "01-PENDIENTES-Y-BITACORA.md",
+    "00-CONTEXTO-GLOBAL.md",
+    "_archivo/sistema-diseno-tokens-ui.md",
+    "_archivo/requisitos-trazabilidad.md",
+    "_archivo/plan-pruebas.md",
+    "pendientes-ui.md",
+    "_archivo/pendientes-ui.md",
+    "_archivo/modelo-er.md",
+    "_archivo/matriz-permisos.md",
+    "_archivo/manual-usuario.md",
+    "_archivo/glosario.md",
+    "_archivo/diccionario-datos.md",
+    "_archivo/despliegue.md",
+    "_archivo/decisiones.md",
+    "_archivo/convenciones.md",
+    "_archivo/conceptos-aplicados.md",
+    "_archivo/catalogo-codigo.md",
+    "_archivo/arquitectura.md",
+    "_archivo/actualizacion-propuesta.md",
+    "_archivo",
     "matriz-permisos.md",
     "manual-usuario.md",
     "glosario.md",
     "diccionario-datos.md",
     "diagrama-arquitectura.png",
     "despliegue.md",
-    "convenciones.md",
-    "conceptos-aplicados.md",
-    "catalogo-codigo.md",
-    "arquitectura.md",
-    "actualizacion-propuesta.md"
+    "convenciones.md"
   ]
 }
