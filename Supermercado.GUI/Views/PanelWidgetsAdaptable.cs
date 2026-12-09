@@ -9,6 +9,7 @@ public sealed class PanelWidgetsAdaptable : Panel
 {
     private const double Espacio = 8;
     private const double AltoKpi = 104;
+    private const double AltoGrafico = 320;
     private const double AnchoKpiMinimo = 176;
     private const double AnchoGraficoMinimo = 250;
 
@@ -16,7 +17,6 @@ public sealed class PanelWidgetsAdaptable : Panel
     private int _columnasKpi;
     private int _columnasGrafico;
     private int _filasGrafico;
-    private double _altoGrafico;
     private double _altoKpiReal;
 
     protected override Size MeasureOverride(Size availableSize)
@@ -29,7 +29,8 @@ public sealed class PanelWidgetsAdaptable : Panel
         _columnasGrafico = Math.Max(1, (int)Math.Floor((ancho + Espacio) / (AnchoGraficoMinimo + Espacio)));
         _filasGrafico = (int)Math.Ceiling(graficos.Count / (double)_columnasGrafico);
         _altoKpiReal = kpis.Count == 0 ? 0 : Math.Min(AltoKpi, Math.Max(76, (alto - Espacio * 2) * .19));
-        _altoGrafico = graficos.Count == 0 ? 0 : Math.Max(100, (alto - _altoKpiReal - Espacio * (_filasGrafico + 1)) / _filasGrafico);
+        // Keep chart cards compact instead of stretching them to fill the window.
+        var altoGrafico = graficos.Count == 0 ? 0 : AltoGrafico;
         _posiciones.Clear();
 
         var anchoKpi = (ancho - Espacio * (_columnasKpi - 1)) / _columnasKpi;
@@ -48,12 +49,12 @@ public sealed class PanelWidgetsAdaptable : Panel
             var fila = i / _columnasGrafico;
             var columna = i % _columnasGrafico;
             _posiciones.Add((graficos[i], false, fila, columna));
-            graficos[i].Measure(new Size(anchoGrafico, _altoGrafico));
+            graficos[i].Measure(new Size(anchoGrafico, altoGrafico));
         }
 
         var total = filasKpi * _altoKpiReal + Math.Max(0, filasKpi - 1) * Espacio;
         if (graficos.Count > 0)
-            total += Espacio + _filasGrafico * _altoGrafico + Math.Max(0, _filasGrafico - 1) * Espacio;
+            total += Espacio + _filasGrafico * altoGrafico + Math.Max(0, _filasGrafico - 1) * Espacio;
         return new Size(ancho, total);
     }
 
@@ -63,14 +64,15 @@ public sealed class PanelWidgetsAdaptable : Panel
         var filasKpi = kpis.Count == 0 ? 0 : (int)Math.Ceiling(kpis.Count / (double)_columnasKpi);
         var anchoKpi = (finalSize.Width - Espacio * (_columnasKpi - 1)) / _columnasKpi;
         var anchoGrafico = (finalSize.Width - Espacio * (_columnasGrafico - 1)) / _columnasGrafico;
+        var altoGrafico = _posiciones.Any(posicion => !posicion.EsKpi) ? AltoGrafico : 0;
 
         foreach (var (tarjeta, esKpi, fila, columna) in _posiciones)
         {
             var x = columna * ((esKpi ? anchoKpi : anchoGrafico) + Espacio);
             var y = esKpi
                 ? fila * (_altoKpiReal + Espacio)
-                : filasKpi * (_altoKpiReal + Espacio) + Espacio + fila * (_altoGrafico + Espacio);
-            tarjeta.Arrange(new Rect(x, y, esKpi ? anchoKpi : anchoGrafico, esKpi ? _altoKpiReal : _altoGrafico));
+                : filasKpi * (_altoKpiReal + Espacio) + Espacio + fila * (altoGrafico + Espacio);
+            tarjeta.Arrange(new Rect(x, y, esKpi ? anchoKpi : anchoGrafico, esKpi ? _altoKpiReal : altoGrafico));
         }
 
         return finalSize;
