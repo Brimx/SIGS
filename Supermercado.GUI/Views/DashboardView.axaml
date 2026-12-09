@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Supermercado.GUI.ViewModels"
+             xmlns:views="using:Supermercado.GUI.Views"
              x:Class="Supermercado.GUI.Views.DashboardView"
              x:DataType="vm:DashboardViewModel"
              FontFamily="{StaticResource FontFamilyPlex}">
@@ -94,7 +95,7 @@
                     <ItemsControl ItemsSource="{Binding Tarjetas}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" />
+                                <views:PanelWidgetsAdaptable />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -103,9 +104,6 @@
                                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                                         BorderThickness="1"
                                         CornerRadius="{StaticResource RadiusLarge}"
-                                        Width="{Binding Ancho}"
-                                        Height="{Binding Alto}"
-                                        Margin="0,0,16,16"
                                         Padding="16"
                                         DragDrop.AllowDrop="True"
                                         DragDrop.DragOver="OnTarjetaOver"
@@ -168,6 +166,10 @@
                                             <TextBlock Text="{Binding ValorPrincipal}"
                                                        IsVisible="{Binding !TieneVariasFilas}"
                                                        VerticalAlignment="Center"
+                                                       HorizontalAlignment="Center"
+                                                       TextAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding ValorPrincipal}"
                                                        FontFamily="{StaticResource FontFamilyPlexCondensed}"
                                                        FontSize="{StaticResource FontSizeHeadline}"
                                                        FontWeight="{StaticResource FontWeightBold}"
@@ -185,31 +187,40 @@
                                                     </ItemsControl.ItemsPanel>
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:FilaDatoViewModel">
-                                                            <Grid RowDefinitions="*,Auto"
+                                                            <Grid RowDefinitions="Auto,*,36"
                                                                   Margin="3,0"
                                                                   ToolTip.Tip="{Binding ResumenTooltip}">
-                                                                <StackPanel Grid.Row="0"
-                                                                            VerticalAlignment="Bottom"
-                                                                            Spacing="2">
-                                                                    <TextBlock Text="{Binding Valor}"
-                                                                               HorizontalAlignment="Center"
-                                                                               FontFamily="{StaticResource FontFamilyPlexCondensed}"
-                                                                               FontSize="10"
-                                                                               Foreground="{DynamicResource BrushTextMuted}"
-                                                                               TextTrimming="CharacterEllipsis" />
-                                                                    <Border Width="22"
-                                                                            Height="{Binding AlturaBarra}"
+                                                                <TextBlock Grid.Row="0"
+                                                                           Text="{Binding Valor}"
+                                                                           Height="18"
+                                                                           HorizontalAlignment="Stretch"
+                                                                           TextAlignment="Center"
+                                                                           FontFamily="{StaticResource FontFamilyPlexCondensed}"
+                                                                           FontSize="10"
+                                                                           Foreground="{DynamicResource BrushTextMuted}"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           ToolTip.Tip="{Binding ResumenTooltip}" />
+                                                                <Grid Grid.Row="1" ClipToBounds="True">
+                                                                    <Border Width="24"
                                                                             HorizontalAlignment="Center"
+                                                                            VerticalAlignment="Stretch"
                                                                             CornerRadius="4,4,0,0"
-                                                                            Background="{DynamicResource BrushPrimary}" />
-                                                                </StackPanel>
-                                                                <TextBlock Grid.Row="1"
+                                                                            Background="{DynamicResource BrushPrimary}"
+                                                                            RenderTransformOrigin="50%, 100%">
+                                                                        <Border.RenderTransform>
+                                                                            <ScaleTransform ScaleY="{Binding Fraccion}" />
+                                                                        </Border.RenderTransform>
+                                                                    </Border>
+                                                                </Grid>
+                                                                <TextBlock Grid.Row="2"
                                                                            Text="{Binding EtiquetaCorta}"
-                                                                           HorizontalAlignment="Center"
-                                                                           Margin="0,4,0,2"
+                                                                           HorizontalAlignment="Stretch"
+                                                                           VerticalAlignment="Center"
+                                                                           TextAlignment="Center"
                                                                            FontSize="10"
                                                                            Foreground="{DynamicResource BrushTextSecondary}"
-                                                                           TextTrimming="CharacterEllipsis" />
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           ToolTip.Tip="{Binding Etiqueta}" />
                                                             </Grid>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>

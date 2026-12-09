@@ -48,6 +48,7 @@ public sealed partial class WidgetCardViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Ancho))]
     [NotifyPropertyChangedFor(nameof(Alto))]
+    [NotifyPropertyChangedFor(nameof(ColumnasPresentacion))]
     [NotifyPropertyChangedFor(nameof(EsGrande))]
     [NotifyPropertyChangedFor(nameof(EtiquetaTamano))]
     public partial TamanoWidget Tamano { get; set; } = TamanoWidget.Mediano;
@@ -57,6 +58,14 @@ public sealed partial class WidgetCardViewModel : ObservableObject
     public bool TieneGrafico => Filas.Count > 0;
 
     public bool EsGrande => Tamano == TamanoWidget.Grande;
+
+    /// <summary>Columnas relativas para el panel adaptable (pequeño, mediano, grande).</summary>
+    public int ColumnasPresentacion => Tamano switch
+    {
+        TamanoWidget.Pequeno => 1,
+        TamanoWidget.Grande => 3,
+        _ => 2
+    };
 
     public string EtiquetaTamano => EtiquetaDe(Tamano);
 

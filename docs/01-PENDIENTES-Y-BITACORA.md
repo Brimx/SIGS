@@ -321,3 +321,11 @@ Conclusión que se puede decir en el parcial: “La jerarquía abstracta permite
 - Commit: `docs: agregar guion de sustentación SIGS`.
 - Verificación: revisión de código y referencias con búsquedas de solo lectura; no se ejecutaron pruebas porque el encargo es documental y de solo lectura sobre el código.
 - Siguiente paso: revisar este guion durante la sustentación y corregir las líneas si el código cambia.
+
+**2026-12-08**
+- Se rehízo la cuadrícula del Dashboard Ejecutivo con un panel adaptable: conserva columnas relativas según `TamanoWidget`, tarjetas de igual altura por fila y ancho disponible.
+- Se centraron los KPI y se separaron valores, barras escaladas y etiquetas con recorte y tooltip; se mantuvieron los tokens de color existentes.
+- Archivos de aplicación modificados: solo `Supermercado.GUI`; se agregó `PanelWidgetsAdaptable`. Se añadieron propiedades de presentación sin retirar `Ancho` ni `Alto`.
+- Verificación: `dotnet build Supermercado.slnx --no-restore` (0 advertencias, 0 errores); `dotnet test Supermercado.slnx --no-build --no-restore` (429/429). No se abrió la app: su arranque inicializa y siembra la base local, y el repositorio no permite redirigir esa escritura a una copia temporal.
+- Commit: `fix(gui): rediseñar cuadrícula y gráficos del dashboard`.
+- Siguiente paso: revisar visualmente el dashboard en cuatro combinaciones de tema y tamaño cuando pueda abrirse con una base de prueba aislada.
