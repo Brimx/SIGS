@@ -1,94 +1,81 @@
 using Avalonia;
 using Avalonia.Controls;
-using System.ComponentModel;
 using Supermercado.GUI.ViewModels;
 
 namespace Supermercado.GUI.Views;
 
-/// <summary>Acomoda tarjetas en filas uniformes y adapta sus columnas al ancho disponible.</summary>
+/// <summary>Prioriza los KPI y distribuye los gráficos en el alto disponible.</summary>
 public sealed class PanelWidgetsAdaptable : Panel
 {
-    private const double AnchoColumnaMinimo = 240;
-    private const double AltoFila = 300;
-    private const double Espacio = 16;
-    private const double AnchoRespaldo = 960;
+    private const double Espacio = 8;
+    private const double AltoKpi = 104;
+    private const double AnchoKpiMinimo = 176;
+    private const double AnchoGraficoMinimo = 250;
 
-    private readonly List<(Control Tarjeta, int Fila, int Columna, int Columnas)> _posiciones = [];
-    private readonly Dictionary<INotifyPropertyChanged, PropertyChangedEventHandler> _suscripciones = [];
-    private int _columnas;
+    private readonly List<(Control Tarjeta, bool EsKpi, int Fila, int Columna)> _posiciones = [];
+    private int _columnasKpi;
+    private int _columnasGrafico;
+    private int _filasGrafico;
+    private double _altoGrafico;
+    private double _altoKpiReal;
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        var ancho = double.IsFinite(availableSize.Width) ? availableSize.Width : AnchoRespaldo;
-        _columnas = Math.Max(1, (int)Math.Floor((ancho + Espacio) / (AnchoColumnaMinimo + Espacio)));
-        var anchoColumna = Math.Max(0, (ancho - Espacio * (_columnas - 1)) / _columnas);
-        ActualizarSuscripciones();
-
+        var ancho = double.IsFinite(availableSize.Width) ? availableSize.Width : 960;
+        var alto = double.IsFinite(availableSize.Height) ? availableSize.Height : 640;
+        var kpis = Children.Where(EsKpi).ToList();
+        var graficos = Children.Where(c => !EsKpi(c)).ToList();
+        _columnasKpi = Math.Max(1, Math.Min(kpis.Count, (int)Math.Floor((ancho + Espacio) / (AnchoKpiMinimo + Espacio))));
+        _columnasGrafico = Math.Max(1, (int)Math.Floor((ancho + Espacio) / (AnchoGraficoMinimo + Espacio)));
+        _filasGrafico = (int)Math.Ceiling(graficos.Count / (double)_columnasGrafico);
+        _altoKpiReal = kpis.Count == 0 ? 0 : Math.Min(AltoKpi, Math.Max(76, (alto - Espacio * 2) * .19));
+        _altoGrafico = graficos.Count == 0 ? 0 : Math.Max(100, (alto - _altoKpiReal - Espacio * (_filasGrafico + 1)) / _filasGrafico);
         _posiciones.Clear();
-        var fila = 0;
-        var columna = 0;
 
-        foreach (var tarjeta in Children)
+        var anchoKpi = (ancho - Espacio * (_columnasKpi - 1)) / _columnasKpi;
+        for (var i = 0; i < kpis.Count; i++)
         {
-            var columnasSolicitadas = (tarjeta.DataContext as WidgetCardViewModel)?.ColumnasPresentacion ?? 2;
-            var columnas = Math.Clamp(columnasSolicitadas, 1, _columnas);
-
-            if (columna + columnas > _columnas)
-            {
-                fila++;
-                columna = 0;
-            }
-
-            _posiciones.Add((tarjeta, fila, columna, columnas));
-            var anchoTarjeta = anchoColumna * columnas + Espacio * (columnas - 1);
-            tarjeta.Measure(new Size(anchoTarjeta, AltoFila));
-            columna += columnas;
-
-            if (columna == _columnas)
-            {
-                fila++;
-                columna = 0;
-            }
+            var fila = i / _columnasKpi;
+            var columna = i % _columnasKpi;
+            _posiciones.Add((kpis[i], true, fila, columna));
+            kpis[i].Measure(new Size(anchoKpi, _altoKpiReal));
         }
 
-        var filas = _posiciones.Count == 0 ? 0 : _posiciones.Max(p => p.Fila) + 1;
-        return new Size(ancho, Math.Max(0, filas * AltoFila + Math.Max(0, filas - 1) * Espacio));
+        var filasKpi = kpis.Count == 0 ? 0 : (int)Math.Ceiling(kpis.Count / (double)_columnasKpi);
+        var anchoGrafico = (ancho - Espacio * (_columnasGrafico - 1)) / _columnasGrafico;
+        for (var i = 0; i < graficos.Count; i++)
+        {
+            var fila = i / _columnasGrafico;
+            var columna = i % _columnasGrafico;
+            _posiciones.Add((graficos[i], false, fila, columna));
+            graficos[i].Measure(new Size(anchoGrafico, _altoGrafico));
+        }
+
+        var total = filasKpi * _altoKpiReal + Math.Max(0, filasKpi - 1) * Espacio;
+        if (graficos.Count > 0)
+            total += Espacio + _filasGrafico * _altoGrafico + Math.Max(0, _filasGrafico - 1) * Espacio;
+        return new Size(ancho, total);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var anchoColumna = Math.Max(0, (finalSize.Width - Espacio * (_columnas - 1)) / _columnas);
+        var kpis = Children.Where(EsKpi).ToList();
+        var filasKpi = kpis.Count == 0 ? 0 : (int)Math.Ceiling(kpis.Count / (double)_columnasKpi);
+        var anchoKpi = (finalSize.Width - Espacio * (_columnasKpi - 1)) / _columnasKpi;
+        var anchoGrafico = (finalSize.Width - Espacio * (_columnasGrafico - 1)) / _columnasGrafico;
 
-        foreach (var (tarjeta, fila, columna, columnas) in _posiciones)
+        foreach (var (tarjeta, esKpi, fila, columna) in _posiciones)
         {
-            var x = columna * (anchoColumna + Espacio);
-            var y = fila * (AltoFila + Espacio);
-            var anchoTarjeta = anchoColumna * columnas + Espacio * (columnas - 1);
-            tarjeta.Arrange(new Rect(x, y, anchoTarjeta, AltoFila));
+            var x = columna * ((esKpi ? anchoKpi : anchoGrafico) + Espacio);
+            var y = esKpi
+                ? fila * (_altoKpiReal + Espacio)
+                : filasKpi * (_altoKpiReal + Espacio) + Espacio + fila * (_altoGrafico + Espacio);
+            tarjeta.Arrange(new Rect(x, y, esKpi ? anchoKpi : anchoGrafico, esKpi ? _altoKpiReal : _altoGrafico));
         }
 
         return finalSize;
     }
 
-    private void ActualizarSuscripciones()
-    {
-        var modelos = Children
-            .Select(c => c.DataContext as INotifyPropertyChanged)
-            .Where(m => m is not null)
-            .Cast<INotifyPropertyChanged>()
-            .ToHashSet();
-
-        foreach (var modelo in _suscripciones.Keys.Except(modelos).ToList())
-        {
-            modelo.PropertyChanged -= _suscripciones[modelo];
-            _suscripciones.Remove(modelo);
-        }
-
-        foreach (var modelo in modelos.Except(_suscripciones.Keys))
-        {
-            PropertyChangedEventHandler manejador = (_, _) => InvalidateMeasure();
-            modelo.PropertyChanged += manejador;
-            _suscripciones.Add(modelo, manejador);
-        }
-    }
+    private static bool EsKpi(Control control) =>
+        control.DataContext is WidgetCardViewModel tarjeta && tarjeta.Filas.Count == 0;
 }

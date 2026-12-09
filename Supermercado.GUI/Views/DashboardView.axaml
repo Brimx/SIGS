@@ -6,7 +6,7 @@
              x:DataType="vm:DashboardViewModel"
              FontFamily="{StaticResource FontFamilyPlex}">
 
-    <Grid RowDefinitions="Auto,16,*" Margin="16">
+    <Grid RowDefinitions="Auto,8,*" Margin="12">
 
         <!-- BARRA DE ACCIONES -->
         <Border Grid.Row="0"
@@ -14,7 +14,7 @@
                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                 BorderThickness="1"
                 CornerRadius="{StaticResource RadiusMedium}"
-                Padding="16,12">
+                Padding="12,7">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding MensajeEstado}"
@@ -74,8 +74,7 @@
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
 
             <!-- PANEL DE WIDGETS -->
-            <ScrollViewer Grid.Column="0">
-                <StackPanel>
+            <Grid Grid.Column="0" RowDefinitions="*">
                     <Border IsVisible="{Binding SinWidgets}"
                             Background="{DynamicResource BrushSurface}"
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
@@ -104,7 +103,7 @@
                                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                                         BorderThickness="1"
                                         CornerRadius="{StaticResource RadiusLarge}"
-                                        Padding="16"
+                                        Padding="10"
                                         DragDrop.AllowDrop="True"
                                         DragDrop.DragOver="OnTarjetaOver"
                                         DragDrop.Drop="OnTarjetaDrop"
@@ -162,7 +161,7 @@
                                         </Grid>
 
                                         <!-- Contenido -->
-                                        <Grid Grid.Row="1" Margin="0,10,0,0">
+                                        <Grid Grid.Row="1" Margin="0,5,0,0">
                                             <TextBlock Text="{Binding ValorPrincipal}"
                                                        IsVisible="{Binding !TieneVariasFilas}"
                                                        VerticalAlignment="Center"
@@ -231,7 +230,7 @@
                                         <!-- Pie de edición -->
                                         <Grid Grid.Row="2"
                                               ColumnDefinitions="*,Auto"
-                                              Margin="0,8,0,0"
+                                              Margin="0,4,0,0"
                                               IsVisible="{Binding $parent[UserControl].((vm:DashboardViewModel)DataContext).EnEdicion}">
                                             <TextBox Grid.Column="0"
                                                      Text="{Binding TituloEditable, Mode=TwoWay}"
@@ -253,8 +252,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </StackPanel>
-            </ScrollViewer>
+            </Grid>
 
             <!-- CATÁLOGO DE WIDGETS -->
             <Border Grid.Column="1"

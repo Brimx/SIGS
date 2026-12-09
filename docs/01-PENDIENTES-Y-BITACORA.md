@@ -329,3 +329,10 @@ Conclusión que se puede decir en el parcial: “La jerarquía abstracta permite
 - Verificación: `dotnet build Supermercado.slnx --no-restore` (0 advertencias, 0 errores); `dotnet test Supermercado.slnx --no-build --no-restore` (429/429). No se abrió la app: su arranque inicializa y siembra la base local, y el repositorio no permite redirigir esa escritura a una copia temporal.
 - Commit: `fix(gui): rediseñar cuadrícula y gráficos del dashboard`.
 - Siguiente paso: revisar visualmente el dashboard en cuatro combinaciones de tema y tamaño cuando pueda abrirse con una base de prueba aislada.
+
+**2026-12-08**
+- Se compactó la presentación del Dashboard Ejecutivo: los KPI se ordenan arriba en columnas adaptadas al ancho, con altura objetivo de 104 px; las tarjetas de gráficos ocupan filas que se reparten el alto disponible.
+- Se redujeron márgenes, relleno y separación de la barra superior y las tarjetas; las etiquetas de ejes conservan recorte y tooltip, con colores ligados a recursos dinámicos para ambos temas.
+- Archivos de aplicación modificados: solo `Supermercado.GUI/Views/DashboardView.axaml` y `Supermercado.GUI/Views/PanelWidgetsAdaptable.cs`; sin cambios a lógica, datos, entidades, migraciones, base de datos ni otras pantallas.
+- Verificación: `dotnet build Supermercado.slnx --no-restore` (0 advertencias, 0 errores); `dotnet test Supermercado.slnx --no-build --no-restore` (429/429).
+- Siguiente paso: revisar visualmente el acomodo en 1920x1080 y 1366x768.
