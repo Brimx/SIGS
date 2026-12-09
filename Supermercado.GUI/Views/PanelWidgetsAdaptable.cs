@@ -9,7 +9,7 @@ public sealed class PanelWidgetsAdaptable : Panel
 {
     private const double Espacio = 8;
     private const double AltoKpi = 104;
-    private const double AltoGrafico = 320;
+    private const double AltoGrafico = 220;
     private const double AnchoKpiMinimo = 176;
     private const double AnchoGraficoMinimo = 250;
 
